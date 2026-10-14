@@ -486,6 +486,7 @@
         if (!fromCk && !fromWp) {
           return;
         }
+        const senderWindow = fromCk ? ckFrame.contentWindow : wpFrame.contentWindow;
         const targetWindow = fromCk ? wpFrame.contentWindow : ckFrame.contentWindow;
 
         if (parsed.type === 'ready') {
@@ -493,7 +494,7 @@
             if (type === 'scroll' && !syncScrollEnabled) {
               continue;
             }
-            targetWindow?.postMessage(cachedRaw, '*');
+            senderWindow?.postMessage(cachedRaw, '*');
           }
           return;
         }

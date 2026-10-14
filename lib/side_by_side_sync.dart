@@ -1,19 +1,19 @@
 import 'dart:convert';
-import 'dart:js_interop';
 
 import 'package:flutter/foundation.dart';
-import 'package:web/web.dart';
+
+import 'src/browser_interop.dart';
 
 bool isEmbeddedInSideBySide() {
-  final uri = Uri.parse(window.location.href);
+  final uri = Uri.parse(getCurrentLocationHref());
   if (uri.queryParameters.containsKey('sbs_pane')) {
     return true;
   }
-  return window.self != window.top;
+  return isWindowSelfNotTop();
 }
 
 int initialSectionFromUrl(int maxSections) {
-  final uri = Uri.parse(window.location.href);
+  final uri = Uri.parse(getCurrentLocationHref());
   final raw = uri.queryParameters['section'];
   if (raw == null) {
     return 0;
@@ -26,8 +26,7 @@ int initialSectionFromUrl(int maxSections) {
 }
 
 void navigateToEngineMode(String mode, int sectionIndex) {
-  final currentHref =
-      (window.top ?? window).location.href;
+  final currentHref = getTopLocationHref();
   final uri = Uri.parse(currentHref);
   final newParams = <String, String>{};
 
@@ -62,7 +61,7 @@ void navigateToEngineMode(String mode, int sectionIndex) {
     path: targetPath,
     queryParameters: newParams,
   );
-  (window.top ?? window).location.href = targetUri.toString();
+  setTopLocationHref(targetUri.toString());
 }
 
 sealed class SyncMessage {
@@ -161,18 +160,7 @@ class SideBySideSync {
     }
     _initialized = true;
 
-    window.addEventListener(
-      'message',
-      ((Event event) {
-        final messageEvent = event as MessageEvent;
-        final rawData = messageEvent.data;
-        if (rawData == null || !rawData.typeofEquals('string')) {
-          return;
-        }
-        final jsonStr = (rawData as JSString).toDart;
-        _handleIncomingJson(jsonStr);
-      }).toJS,
-    );
+    listenToWindowMessages(_handleIncomingJson);
 
     _postPayload(<String, Object?>{
       'sbsSync': true,
@@ -287,12 +275,8 @@ class SideBySideSync {
     if (!isEmbeddedInSideBySide()) {
       return;
     }
-    final parentWindow = window.parent;
-    if (parentWindow == null || parentWindow == window.self) {
-      return;
-    }
     final encoded = jsonEncode(payload);
-    parentWindow.postMessage(encoded.toJS, '*'.toJS);
+    postStringToParentWindow(encoded);
   }
 
   void _handleIncomingJson(String jsonStr) {

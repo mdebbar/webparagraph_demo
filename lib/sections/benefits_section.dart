@@ -52,7 +52,7 @@ class _BenefitsSectionState extends State<BenefitsSection> {
             final flowCharts = [
               _buildPipelineCard(
                 title: 'NORMAL CANVASKIT PIPELINE',
-                subtitle: 'Heavy WASM Emulation Stack',
+                subtitle: 'Heavy WASM Text Layout Stack',
                 accentColor: Colors.amberAccent,
                 width: flowWidth,
                 steps: [
@@ -62,25 +62,25 @@ class _BenefitsSectionState extends State<BenefitsSection> {
                     icon: Icons.layers,
                   ),
                   const _PipelineStep(
-                    title: 'CanvasKit WASM',
-                    desc: 'Forwards to Skia/Impeller text layer',
+                    title: 'CanvasKit WASM (SkParagraph)',
+                    desc: 'Forwards to SkParagraph C++ layout engine in WASM',
                     icon: Icons.code,
                   ),
                   const _PipelineStep(
-                    title: 'HarfBuzz & FreeType',
-                    desc: 'Shapes and rasterizes text inside WASM memory',
+                    title: 'HarfBuzz, FreeType & WOFF2',
+                    desc: 'Shapes, segments, and rasterizes glyphs in WASM memory',
                     icon: Icons.settings_input_component,
-                    warning: 'Adds ~1.5MB to WASM bundle',
+                    warning: 'Adds ~1.7MB raw (~0.5MB Brotli) to WASM bundle',
                   ),
                   const _PipelineStep(
-                    title: 'Brotli & Fallback Font Fetch',
-                    desc: 'Downloads Noto Sans TTF subsets over network',
+                    title: 'Google Fonts Fallback Fetch',
+                    desc: 'Downloads Noto Sans WOFF2 subsets over the network',
                     icon: Icons.cloud_download,
-                    warning: 'Adds up to 10MB network payload',
+                    warning: 'Up to ~10MB for emoji or multi-script fallback',
                   ),
                   const _PipelineStep(
-                    title: 'Canvas Rendering',
-                    desc: 'Draws glyph contours into GPU texture',
+                    title: 'Skia GPU Rendering',
+                    desc: 'Uploads glyph atlas textures and draws to WebGL',
                     icon: Icons.brush,
                   ),
                 ],
@@ -91,7 +91,7 @@ class _BenefitsSectionState extends State<BenefitsSection> {
                 const SizedBox(width: 24),
               _buildPipelineCard(
                 title: 'WEBPARAGRAPH PIPELINE',
-                subtitle: 'Streamlined Native Browser Stack',
+                subtitle: 'Streamlined Browser + Dart Stack',
                 accentColor: Colors.cyan,
                 width: flowWidth,
                 steps: [
@@ -101,25 +101,26 @@ class _BenefitsSectionState extends State<BenefitsSection> {
                     icon: Icons.layers,
                   ),
                   const _PipelineStep(
-                    title: 'CanvasKit WASM',
-                    desc: 'Bypasses internal text shaping',
+                    title: 'WebParagraph Dart Engine',
+                    desc: 'Resolves BiDi (ICU subset) & breaks lines via Intl.v8BreakIterator',
                     icon: Icons.code,
+                    success: 'Drops SkParagraph, HarfBuzz & FreeType (-31% WASM)',
                   ),
                   const _PipelineStep(
-                    title: 'WebParagraph JS Bridge',
-                    desc: 'Calls Chrome\'s TextCluster API directly',
+                    title: 'Chrome TextCluster API',
+                    desc: 'Shapes whole text once on a 2D canvas and extracts cluster bounds',
                     icon: Icons.bolt,
-                    success: 'Instant C++ native layout',
+                    success: 'Single-pass native C++ browser shaping',
                   ),
                   const _PipelineStep(
                     title: 'Native OS Font Engine',
-                    desc: 'Uses pre-installed system font fallbacks',
+                    desc: 'Uses pre-installed system fonts & emoji stacks directly',
                     icon: Icons.laptop_windows,
-                    success: '0 Bytes downloaded from network',
+                    success: '0 Bytes of fallback fonts downloaded',
                   ),
                   const _PipelineStep(
-                    title: 'Canvas Rendering',
-                    desc: 'Draws using browser native canvas text context',
+                    title: 'Hybrid Canvas Rendering',
+                    desc: 'Renders clusters via fillTextCluster and composites into CanvasKit',
                     icon: Icons.brush,
                   ),
                 ],
@@ -251,16 +252,19 @@ class _BenefitsSectionState extends State<BenefitsSection> {
                           if (step.warning != null) ...[
                             const SizedBox(height: 4),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Icon(Icons.warning_amber_rounded,
                                     color: Colors.amberAccent, size: 12),
                                 const SizedBox(width: 4),
-                                Text(
-                                  step.warning!,
-                                  style: const TextStyle(
-                                      color: Colors.amberAccent,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold),
+                                Expanded(
+                                  child: Text(
+                                    step.warning!,
+                                    style: const TextStyle(
+                                        color: Colors.amberAccent,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold),
+                                  ),
                                 ),
                               ],
                             ),
@@ -268,16 +272,19 @@ class _BenefitsSectionState extends State<BenefitsSection> {
                           if (step.success != null) ...[
                             const SizedBox(height: 4),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Icon(Icons.check_circle_outline_rounded,
                                     color: Colors.greenAccent, size: 12),
                                 const SizedBox(width: 4),
-                                Text(
-                                  step.success!,
-                                  style: const TextStyle(
-                                      color: Colors.greenAccent,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold),
+                                Expanded(
+                                  child: Text(
+                                    step.success!,
+                                    style: const TextStyle(
+                                        color: Colors.greenAccent,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold),
+                                  ),
                                 ),
                               ],
                             ),
@@ -322,6 +329,13 @@ class _BenefitsSectionState extends State<BenefitsSection> {
             _buildHeaderRow(),
             // Feature Rows
             _buildFeatureRow(
+              feature: 'WASM Engine Payload',
+              ckText: '~5.5 MB raw (~1.55 MB Brotli)',
+              ckSuccess: false,
+              wpText: '~3.8 MB raw (~1.06 MB Brotli, -31%)',
+              wpSuccess: true,
+            ),
+            _buildFeatureRow(
               feature: 'System Font Access',
               ckText: 'Blocked (Requires Web Fonts)',
               ckSuccess: false,
@@ -329,17 +343,24 @@ class _BenefitsSectionState extends State<BenefitsSection> {
               wpSuccess: true,
             ),
             _buildFeatureRow(
-              feature: 'Initial Font Payload',
-              ckText: 'Roboto/Noto Fetch (~30KB+)',
+              feature: 'Fallback Font Payload',
+              ckText: 'Google Fonts Noto Subsets (30KB–10MB)',
               ckSuccess: false,
-              wpText: '0 Bytes (Local Fallback)',
+              wpText: '0 Bytes (Local OS Fallback)',
               wpSuccess: true,
             ),
             _buildFeatureRow(
               feature: 'Complex Emojis (ZWJ)',
-              ckText: 'Emulated / Requires Emoji Font',
+              ckText: 'Downloads ~10MB Noto Emoji Font',
               ckSuccess: false,
-              wpText: 'Native OS Styles (0B)',
+              wpText: 'Native OS Emoji Font (0B)',
+              wpSuccess: true,
+            ),
+            _buildFeatureRow(
+              feature: 'Text Shaping & Line Break',
+              ckText: 'HarfBuzz + ICU inside WASM',
+              ckSuccess: false,
+              wpText: 'Single-Pass Browser TextCluster API',
               wpSuccess: true,
             ),
           ],

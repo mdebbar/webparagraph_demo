@@ -118,56 +118,49 @@ class _PolyglotSectionState extends State<PolyglotSection> {
       nativeName: '日本語',
       region: 'East Asia',
       defaultText: 'こんにちは、元気ですか？これは WebParagraph のデモです。',
-      simulatedFontName: 'NotoSansJP-Regular.ttf',
-      simulatedSizeKb: 4500,
+      fallbackFontFamily: 'Noto Sans JP',
     ),
     _LanguageSample(
       name: 'Korean',
       nativeName: '한국어',
       region: 'East Asia',
       defaultText: '안녕하세요, 어떻게 지내세요? 이것은 한국어 데모입니다.',
-      simulatedFontName: 'NotoSansKR-Regular.ttf',
-      simulatedSizeKb: 3800,
+      fallbackFontFamily: 'Noto Sans KR',
     ),
     _LanguageSample(
       name: 'Hindi',
       nativeName: 'हिन्दी',
       region: 'South Asia',
       defaultText: 'नमस्ते, आप कैसे हैं? यह वेब पैराग्राफ का एक उदाहरण है।',
-      simulatedFontName: 'NotoSansDevanagari-Regular.ttf',
-      simulatedSizeKb: 1250,
+      fallbackFontFamily: 'Noto Sans Devanagari',
     ),
     _LanguageSample(
       name: 'Bengali',
       nativeName: 'বাংলা',
       region: 'South Asia',
       defaultText: 'নমস্কার, আপনি কেমন আছেন? এটি একটি বহুভাষিক প্রদর্শন।',
-      simulatedFontName: 'NotoSansBengali-Regular.ttf',
-      simulatedSizeKb: 1180,
+      fallbackFontFamily: 'Noto Sans Bengali',
     ),
     _LanguageSample(
       name: 'Tamil',
       nativeName: 'தமிழ்',
       region: 'South Asia',
       defaultText: 'வணக்கம், நீங்கள் எப்படி இருக்கிறீர்கள்? இது ஒரு தமிழ் உரை.',
-      simulatedFontName: 'NotoSansTamil-Regular.ttf',
-      simulatedSizeKb: 680,
+      fallbackFontFamily: 'Noto Sans Tamil',
     ),
     _LanguageSample(
       name: 'Telugu',
       nativeName: 'తెలుగు',
       region: 'South Asia',
       defaultText: 'నమస్కారం, మీరు ఎలా ఉన్నారు? ఇది తెలుగు వచనం.',
-      simulatedFontName: 'NotoSansTelugu-Regular.ttf',
-      simulatedSizeKb: 720,
+      fallbackFontFamily: 'Noto Sans Telugu',
     ),
     _LanguageSample(
       name: 'Kannada',
       nativeName: 'ಕನ್ನಡ',
       region: 'South Asia',
       defaultText: 'ನಮಸ್ಕಾರ, ನೀವು ಹೇಗಿದ್ದೀರಿ? ಇದು ಕನ್ನಡ ಪಠ್ಯ.',
-      simulatedFontName: 'NotoSansKannada-Regular.ttf',
-      simulatedSizeKb: 740,
+      fallbackFontFamily: 'Noto Sans Kannada',
     ),
     _LanguageSample(
       name: 'Thai',
@@ -175,64 +168,56 @@ class _PolyglotSectionState extends State<PolyglotSection> {
       region: 'SE Asia',
       defaultText:
           'สวัสดีครับ คุณเป็นอย่างไรบ้าง? นี่คือตัวอย่างข้อความภาษาไทย',
-      simulatedFontName: 'NotoSansThai-Regular.ttf',
-      simulatedSizeKb: 450,
+      fallbackFontFamily: 'Noto Sans Thai',
     ),
     _LanguageSample(
       name: 'Khmer',
       nativeName: 'ខ្មែរ',
       region: 'SE Asia',
-      defaultText: 'សួស្តី តើអ្នកសុខសប្បាយជាទេ? នេះគឺជាអត្ថបទខ្មែរ।',
-      simulatedFontName: 'NotoSansKhmer-Regular.ttf',
-      simulatedSizeKb: 580,
+      defaultText: 'សួស្តី តើអ្នកសុខសប្បាយជាទេ? នេះគឺជាអត្ថបទខ្មែរ។',
+      fallbackFontFamily: 'Noto Sans Khmer',
     ),
     _LanguageSample(
       name: 'Lao',
       nativeName: 'ລາວ',
       region: 'SE Asia',
-      defaultText: 'ສະបາຍດີ, ເຈົ້າເປັນແນວໃດ? ນີ້ແມ່ນຕົວຢ່າງພາສາລາວ.',
-      simulatedFontName: 'NotoSansLao-Regular.ttf',
-      simulatedSizeKb: 290,
+      defaultText: 'ສະບາຍດີ, ເຈົ້າເປັນແນວໃດ? ນີ້ແມ່ນຕົວຢ່າງພາສາລາວ.',
+      fallbackFontFamily: 'Noto Sans Lao',
     ),
     _LanguageSample(
       name: 'Burmese',
       nativeName: 'မြန်မာစာ',
       region: 'SE Asia',
-      defaultText: 'မင်္ဂလာပါ၊ သင်နေကောင်းလား। ဤသည်မှာ မြန်မာစာသားဖြစ်သည်။',
-      simulatedFontName: 'NotoSansMyanmar-Regular.ttf',
-      simulatedSizeKb: 920,
+      defaultText: 'မင်္ဂလာပါ၊ သင်နေကောင်းလား။ ဤသည်မှာ မြန်မာစာသားဖြစ်သည်။',
+      fallbackFontFamily: 'Noto Sans Myanmar',
     ),
     _LanguageSample(
       name: 'Tibetan',
       nativeName: 'བོད་སྐད།',
       region: 'Central Asia',
       defaultText: 'བཀྲ་ཤིས་བདེ་ལེགས། ཁྱེད་རང་སྐུ་གཟུགས་བདེ་པོ་ཡིན་པས།',
-      simulatedFontName: 'NotoSansTibetan-Regular.ttf',
-      simulatedSizeKb: 1350,
+      fallbackFontFamily: 'Noto Sans Tibetan',
     ),
     _LanguageSample(
       name: 'Amharic',
       nativeName: 'አማርኛ',
       region: 'Africa',
       defaultText: 'ሰላም፣ እንደምን ነህ? ይህ የአማርኛ ጽሑፍ ማሳያ ነው።',
-      simulatedFontName: 'NotoSansEthiopic-Regular.ttf',
-      simulatedSizeKb: 1420,
+      fallbackFontFamily: 'Noto Sans Ethiopic',
     ),
     _LanguageSample(
       name: 'Georgian',
       nativeName: 'ქართული',
       region: 'Caucasus',
       defaultText: 'გამარჯობა, როგორ ხართ? ეს არის ქართული ტექსტის ნიმუში.',
-      simulatedFontName: 'NotoSansGeorgian-Regular.ttf',
-      simulatedSizeKb: 210,
+      fallbackFontFamily: 'Noto Sans Georgian',
     ),
     _LanguageSample(
       name: 'Armenian',
       nativeName: 'Հայերեն',
       region: 'Caucasus',
       defaultText: 'Բարև, ինչպե՞ս եք։ Սա հայերեն տեքստի նմուշ է։',
-      simulatedFontName: 'NotoSansArmenian-Regular.ttf',
-      simulatedSizeKb: 180,
+      fallbackFontFamily: 'Noto Sans Armenian',
     ),
     _LanguageSample(
       name: 'Arabic',
@@ -240,17 +225,15 @@ class _PolyglotSectionState extends State<PolyglotSection> {
       region: 'Middle East',
       defaultText: 'مرحبًا، كيف حالك؟ هذا نموذج لنص باللغة العربية.',
       isRtl: true,
-      simulatedFontName: 'NotoSansArabic-Regular.ttf',
-      simulatedSizeKb: 840,
+      fallbackFontFamily: 'Noto Sans Arabic',
     ),
     _LanguageSample(
       name: 'Hebrew',
       nativeName: 'עברית',
       region: 'Middle East',
-      defaultText: 'שלום, איך אתה מרגיש היום? זוהי הדוגמה של טקסט בעברית.',
+      defaultText: 'שלום, איך אתה מרגיש היום? זוהי דוגמה לטקסט בעברית.',
       isRtl: true,
-      simulatedFontName: 'NotoSansHebrew-Regular.ttf',
-      simulatedSizeKb: 310,
+      fallbackFontFamily: 'Noto Sans Hebrew',
     ),
   ];
 
@@ -433,23 +416,26 @@ class _PolyglotSectionState extends State<PolyglotSection> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.cyan.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '${activeSample.region.toUpperCase()}  |  ${activeSample.name.toUpperCase()} (${activeSample.nativeName})  |  ${activeSample.isRtl ? 'RTL' : 'LTR'}',
-                      style: const TextStyle(
-                        color: Colors.cyan,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.cyan.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '${activeSample.region.toUpperCase()}  |  ${activeSample.name.toUpperCase()} (${activeSample.nativeName})  |  ${activeSample.isRtl ? 'RTL' : 'LTR'}',
+                        style: const TextStyle(
+                          color: Colors.cyan,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   const Text(
                     'LIVE RENDERING',
                     style: TextStyle(
@@ -610,7 +596,7 @@ class _PolyglotSectionState extends State<PolyglotSection> {
             icon: Icons.cloud_download_outlined,
             details: [
               _buildMetricDetail(
-                  'Fallback Font', 'Google Fonts (Noto Sans ${sample.name})'),
+                  'Fallback Font', 'Google Fonts (${sample.fallbackFontFamily})'),
               _buildMetricDetail(
                   'Network Payload', 'Multiple split .woff2 segments'),
               _buildMetricDetail('TTI Delay', 'Waiting for network fetch...'),
@@ -713,20 +699,26 @@ class _PolyglotSectionState extends State<PolyglotSection> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(icon, color: badgeColor, size: 16),
-                  const SizedBox(width: 8),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+              Flexible(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, color: badgeColor, size: 16),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -763,12 +755,16 @@ class _PolyglotSectionState extends State<PolyglotSection> {
             label,
             style: const TextStyle(color: Colors.white38, fontSize: 11),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 11,
-                fontWeight: FontWeight.bold),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -782,8 +778,7 @@ class _LanguageSample {
   final String region;
   final String defaultText;
   final bool isRtl;
-  final String simulatedFontName;
-  final int simulatedSizeKb;
+  final String fallbackFontFamily;
 
   const _LanguageSample({
     required this.name,
@@ -791,7 +786,6 @@ class _LanguageSample {
     required this.region,
     required this.defaultText,
     this.isRtl = false,
-    required this.simulatedFontName,
-    required this.simulatedSizeKb,
+    required this.fallbackFontFamily,
   });
 }

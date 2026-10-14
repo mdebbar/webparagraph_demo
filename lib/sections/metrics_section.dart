@@ -157,13 +157,23 @@ class _MetricsSectionState extends State<MetricsSection> {
                     _broadcastState();
                   },
                   child: GestureDetector(
-                    onTap: () {
+                    onTapUp: (details) {
                       setState(() {
-                        if (_lockedClusterIndex == _hoveredClusterIndex) {
+                        int? targetIdx = _hoveredClusterIndex;
+                        if (targetIdx == null && _clusters.isNotEmpty) {
+                          final pos = details.localPosition;
+                          for (int i = 0; i < _clusters.length; i++) {
+                            if (_clusters[i].rect.contains(pos)) {
+                              targetIdx = i;
+                              break;
+                            }
+                          }
+                        }
+                        if (_lockedClusterIndex == targetIdx) {
                           _lockedClusterIndex =
                               null; // Toggle off if clicked again
                         } else {
-                          _lockedClusterIndex = _hoveredClusterIndex;
+                          _lockedClusterIndex = targetIdx;
                         }
                       });
                       _broadcastState();
@@ -179,7 +189,7 @@ class _MetricsSectionState extends State<MetricsSection> {
                         lockedClusterIndex: _lockedClusterIndex,
                         onClustersUpdated: (clusters, hoveredIdx) {
                           // Update clusters list and hovered index asynchronously to avoid build-phase setState errors
-                          if (_clusters.length != clusters.length ||
+                          if (!_clustersEqual(_clusters, clusters) ||
                               _hoveredClusterIndex != hoveredIdx) {
                             WidgetsBinding.instance.addPostFrameCallback((_) {
                               if (mounted) {
@@ -199,6 +209,35 @@ class _MetricsSectionState extends State<MetricsSection> {
             ),
           ),
         ),
+        if (_showXRay) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 20,
+            runSpacing: 8,
+            children: [
+              _buildLegendItem(
+                label: 'Ascent Line',
+                color: Colors.greenAccent,
+                dashed: true,
+              ),
+              _buildLegendItem(
+                label: 'Alphabetic Baseline',
+                color: Colors.purpleAccent,
+                dashed: false,
+              ),
+              _buildLegendItem(
+                label: 'Descent Line',
+                color: Colors.redAccent,
+                dashed: true,
+              ),
+              _buildLegendItem(
+                label: 'Cluster Bounds',
+                color: Colors.cyan,
+                dashed: false,
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 24),
 
         // Controls Card
@@ -263,15 +302,18 @@ class _MetricsSectionState extends State<MetricsSection> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'GLYPH SIZE',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white38,
-                                letterSpacing: 1.5,
+                            const Flexible(
+                              child: Text(
+                                'GLYPH SIZE',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white38,
+                                  letterSpacing: 1.5,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               '${_fontSize.toInt()}px',
                               style: const TextStyle(
@@ -422,6 +464,57 @@ class _MetricsSectionState extends State<MetricsSection> {
     );
   }
 
+  bool _clustersEqual(List<_ClusterInfo> a, List<_ClusterInfo> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (int i = 0; i < a.length; i++) {
+      final ca = a[i];
+      final cb = b[i];
+      if (ca.text != cb.text ||
+          ca.rect != cb.rect ||
+          ca.isLocked != cb.isLocked ||
+          ca.startOffset != cb.startOffset) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Widget _buildLegendItem({
+    required String label,
+    required Color color,
+    required bool dashed,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 18,
+          height: 2,
+          child: dashed
+              ? Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(
+                    3,
+                    (_) => Container(width: 4, height: 2, color: color),
+                  ),
+                )
+              : Container(color: color),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white54,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
   double _calculateHeight(double maxWidth) {
     final textPainter = TextPainter(
       text: TextSpan(
@@ -552,10 +645,10 @@ class _MetricsSectionState extends State<MetricsSection> {
             _buildHudMetricRow(
                 'UTF-16 Units', '${cluster.text.length} char(s)', Colors.cyan),
             _buildHudMetricRow(
-                'Complex Cluster',
+                'Code Points',
                 cluster.text.runes.length > 1
-                    ? 'YES (Multi-glyph)'
-                    : 'NO (Single)',
+                    ? '${cluster.text.runes.length} (Multi-codepoint)'
+                    : '1 (Single)',
                 cluster.text.runes.length > 1
                     ? Colors.amberAccent
                     : Colors.white38),
@@ -733,15 +826,20 @@ class _MetricsSectionState extends State<MetricsSection> {
 
   String _getCharacterName(int rune) {
     // A tiny dictionary for popular characters used in the demo to make it look premium
+    if (rune == 0x0020) return 'Space (SP)';
     if (rune == 0x200D) return 'Zero Width Joiner (ZWJ)';
     if (rune == 0xFE0F) return 'Variation Selector-16 (Emoji)';
+    if (rune == 0x2640) return 'Female Sign';
+    if (rune == 0x2642) return 'Male Sign';
     if (rune == 0x1F468) return 'Man';
     if (rune == 0x1F469) return 'Woman';
     if (rune == 0x1F467) return 'Girl';
     if (rune == 0x1F466) return 'Boy';
     if (rune == 0x2764) return 'Heavy Black Heart';
     if (rune == 0x1F48B) return 'Kiss Mark';
-    if (rune == 0x1F3F3) return 'Waving Flag';
+    if (rune == 0x1F3F3) return 'White Flag';
+    if (rune == 0x1F308) return 'Rainbow';
+    if (rune == 0x1F3C3) return 'Person Running';
     if (rune == 0x1F3FC) return 'Emoji Modifier Fitzpatrick Type-3';
     if (rune == 0x1F3FD) return 'Emoji Modifier Fitzpatrick Type-4';
     if (rune == 0x1F3FE) return 'Emoji Modifier Fitzpatrick Type-5';
@@ -758,28 +856,43 @@ class _MetricsSectionState extends State<MetricsSection> {
       if (rune == 0x094B) return 'Devanagari Vowel Sign O';
       if (rune == 0x0926) return 'Devanagari Letter DA';
       if (rune == 0x0930) return 'Devanagari Letter RA';
-      return 'Devanagari Glyph (0x${rune.toRadixString(16).toUpperCase()})';
+      return 'Devanagari Glyph (U+${rune.toRadixString(16).toUpperCase().padLeft(4, '0')})';
+    }
+
+    // Tamil Names
+    if (rune >= 0x0B80 && rune <= 0x0BFF) {
+      if (rune == 0x0BA4) return 'Tamil Letter TA';
+      if (rune == 0x0BAE) return 'Tamil Letter MA';
+      if (rune == 0x0BBF) return 'Tamil Vowel Sign I';
+      if (rune == 0x0BB4) return 'Tamil Letter LLLA';
+      if (rune == 0x0BCD) return 'Tamil Sign Virama (Pulli)';
+      if (rune == 0x0BA8) return 'Tamil Letter NA';
+      if (rune == 0x0BBE) return 'Tamil Vowel Sign AA';
+      if (rune == 0x0B9F) return 'Tamil Letter TTA';
+      if (rune == 0x0BC1) return 'Tamil Vowel Sign U';
+      return 'Tamil Glyph (U+${rune.toRadixString(16).toUpperCase().padLeft(4, '0')})';
     }
 
     // Arabic Names
     if (rune >= 0x0600 && rune <= 0x06FF) {
       if (rune == 0x0627) return 'Arabic Letter Alef';
-      if (rune == 0x0644) return 'Arabic Letter Lam';
+      if (rune == 0x0628) return 'Arabic Letter Beh';
+      if (rune == 0x0629) return 'Arabic Letter Teh Marbuta';
+      if (rune == 0x062B) return 'Arabic Letter Theh';
       if (rune == 0x062C) return 'Arabic Letter Jeem';
+      if (rune == 0x0631) return 'Arabic Letter Reh';
+      if (rune == 0x0633) return 'Arabic Letter Seen';
+      if (rune == 0x0639) return 'Arabic Letter Ain';
+      if (rune == 0x0644) return 'Arabic Letter Lam';
       if (rune == 0x0645) return 'Arabic Letter Meem';
       if (rune == 0x0647) return 'Arabic Letter Heh';
       if (rune == 0x0648) return 'Arabic Letter Waw';
-      if (rune == 0x0631) return 'Arabic Letter Reh';
       if (rune == 0x064A) return 'Arabic Letter Yeh';
-      if (rune == 0x0629) return 'Arabic Letter Teh Marbuta';
-      if (rune == 0x0639) return 'Arabic Letter Ain';
-      if (rune == 0x062B) return 'Arabic Letter Beh';
-      if (rune == 0x0633) return 'Arabic Letter Seen';
-      return 'Arabic Glyph (0x${rune.toRadixString(16).toUpperCase()})';
+      return 'Arabic Glyph (U+${rune.toRadixString(16).toUpperCase().padLeft(4, '0')})';
     }
 
     // Latin fallback names
-    final char = String.fromCharCode(rune);
+    final char = String.fromCharCodes([rune]);
     if (rune >= 32 && rune <= 126) {
       return 'Latin Character "$char"';
     }
@@ -839,11 +952,6 @@ class _MetricsPainter extends CustomPainter {
     // 1. Draw text
     textPainter.paint(canvas, Offset.zero);
 
-    if (!showXRay) {
-      onClustersUpdated([], null);
-      return;
-    }
-
     // 2. Collect all unique glyphs (grapheme clusters) in the text using native glyph metrics.
     // This queries getClosestGlyphForOffset using the center of each character's bounding box
     // to ensure correct behavior across both LTR and RTL scripts without infinite loops.
@@ -892,7 +1000,6 @@ class _MetricsPainter extends CustomPainter {
       final glyphInfo = textPainter.getClosestGlyphForOffset(hoverOffset!);
       if (glyphInfo != null) {
         final start = glyphInfo.graphemeClusterCodeUnitRange.start;
-        // Direct, O(1) spatial mapping using the start offset of the grapheme cluster
         final matchIdx = clusters.indexWhere((c) => c.startOffset == start);
         if (matchIdx != -1) {
           hoveredClusterIdx = matchIdx;
@@ -911,6 +1018,10 @@ class _MetricsPainter extends CustomPainter {
       final cluster = clusters[i];
       final isHovered = i == hoveredClusterIdx;
       final isLocked = i == lockedClusterIndex;
+
+      if (!showXRay && !isHovered && !isLocked) {
+        continue;
+      }
 
       if (isLocked) {
         boxPaint.color = Colors.cyan;
@@ -960,32 +1071,32 @@ class _MetricsPainter extends CustomPainter {
     }
 
     // 5. Draw horizontal guide lines (Baseline, Ascent, Descent) across the lines
-    // We can extract lines from TextPainter (if supported) or estimate using line metrics.
-    // For standard rendering, let's draw the lines based on the layout's height.
-    final lineMetrics = textPainter.computeLineMetrics();
-    final guidePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+    if (showXRay) {
+      final lineMetrics = textPainter.computeLineMetrics();
+      final guidePaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0;
 
-    for (final metric in lineMetrics) {
-      final baselineY = metric.baseline;
-      final ascentY = baselineY - metric.ascent;
-      final descentY = baselineY + metric.descent;
+      for (final metric in lineMetrics) {
+        final baselineY = metric.baseline;
+        final ascentY = baselineY - metric.ascent;
+        final descentY = baselineY + metric.descent;
 
-      // Draw Baseline (Purple)
-      guidePaint.color = Colors.purpleAccent.withValues(alpha: 0.4);
-      canvas.drawLine(
-          Offset(0, baselineY), Offset(size.width, baselineY), guidePaint);
+        // Draw Baseline (Purple)
+        guidePaint.color = Colors.purpleAccent.withValues(alpha: 0.4);
+        canvas.drawLine(
+            Offset(0, baselineY), Offset(size.width, baselineY), guidePaint);
 
-      // Draw Ascent (Green)
-      guidePaint.color = Colors.greenAccent.withValues(alpha: 0.25);
-      _drawDashedLine(
-          canvas, Offset(0, ascentY), Offset(size.width, ascentY), guidePaint);
+        // Draw Ascent (Green)
+        guidePaint.color = Colors.greenAccent.withValues(alpha: 0.25);
+        _drawDashedLine(canvas, Offset(0, ascentY), Offset(size.width, ascentY),
+            guidePaint);
 
-      // Draw Descent (Red)
-      guidePaint.color = Colors.redAccent.withValues(alpha: 0.25);
-      _drawDashedLine(canvas, Offset(0, descentY), Offset(size.width, descentY),
-          guidePaint);
+        // Draw Descent (Red)
+        guidePaint.color = Colors.redAccent.withValues(alpha: 0.25);
+        _drawDashedLine(canvas, Offset(0, descentY),
+            Offset(size.width, descentY), guidePaint);
+      }
     }
 
     // Call callback to sync state with the main widget
@@ -997,12 +1108,17 @@ class _MetricsPainter extends CustomPainter {
     const dashSpace = 4.0;
     double distance = 0.0;
     final totalDistance = (end - start).distance;
+    if (totalDistance <= 0) {
+      return;
+    }
     final direction = (end - start) / totalDistance;
 
     while (distance < totalDistance) {
+      final segmentEnd =
+          (distance + dashWidth) < totalDistance ? distance + dashWidth : totalDistance;
       canvas.drawLine(
         start + direction * distance,
-        start + direction * (distance + dashWidth),
+        start + direction * segmentEnd,
         paint,
       );
       distance += dashWidth + dashSpace;

@@ -1,5 +1,5 @@
 name: webparagraph_demo
-description: A new Flutter project.
+description: Interactive showcase of Flutter Web's experimental WebParagraph text layout engine powered by Chrome's Canvas TextCluster API.
 publish_to: 'none'
 version: 0.1.0
 

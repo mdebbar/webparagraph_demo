@@ -85,13 +85,15 @@ class _CustomFontsSectionState extends State<CustomFontsSection> {
                 children: [
                   Icon(Icons.tune, color: Colors.cyan, size: 20),
                   SizedBox(width: 10),
-                  Text(
-                    'TYPOGRAPHY PLAYGROUND',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.cyan,
-                      letterSpacing: 1.5,
+                  Expanded(
+                    child: Text(
+                      'TYPOGRAPHY PLAYGROUND',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.cyan,
+                        letterSpacing: 1.5,
+                      ),
                     ),
                   ),
                 ],
@@ -142,66 +144,65 @@ class _CustomFontsSectionState extends State<CustomFontsSection> {
                 builder: (context, constraints) {
                   final isWide = constraints.maxWidth > 700;
 
-                  final sliders = [
-                    // Size
-                    Expanded(
-                      flex: isWide ? 1 : 0,
-                      child: _buildSlider(
-                        label: 'FONT SIZE',
-                        value: _fontSize,
-                        min: 16.0,
-                        max: 64.0,
-                        displayValue: '${_fontSize.toInt()}px',
-                        onChanged: (val) {
-                          setState(() => _fontSize = val);
-                          _broadcastState();
-                        },
-                      ),
-                    ),
-                    if (isWide) const SizedBox(width: 24),
-                    // Spacing
-                    Expanded(
-                      flex: isWide ? 1 : 0,
-                      child: _buildSlider(
-                        label: 'LETTER SPACING',
-                        value: _letterSpacing,
-                        min: -2.0,
-                        max: 8.0,
-                        displayValue: '${_letterSpacing.toStringAsFixed(1)}px',
-                        onChanged: (val) {
-                          setState(() => _letterSpacing = val);
-                          _broadcastState();
-                        },
-                      ),
-                    ),
-                    if (isWide) const SizedBox(width: 24),
-                    // Line Height
-                    Expanded(
-                      flex: isWide ? 1 : 0,
-                      child: _buildSlider(
-                        label: 'LINE HEIGHT',
-                        value: _lineHeight,
-                        min: 0.8,
-                        max: 2.5,
-                        displayValue: _lineHeight.toStringAsFixed(1),
-                        onChanged: (val) {
-                          setState(() => _lineHeight = val);
-                          _broadcastState();
-                        },
-                      ),
-                    ),
-                  ];
+                  final sizeSlider = _buildSlider(
+                    label: 'FONT SIZE',
+                    value: _fontSize,
+                    min: 16.0,
+                    max: 64.0,
+                    displayValue: '${_fontSize.toInt()}px',
+                    onChanged: (val) {
+                      setState(() => _fontSize = val);
+                      _broadcastState();
+                    },
+                  );
+
+                  final spacingSlider = _buildSlider(
+                    label: 'LETTER SPACING',
+                    value: _letterSpacing,
+                    min: -2.0,
+                    max: 8.0,
+                    displayValue: '${_letterSpacing.toStringAsFixed(1)}px',
+                    onChanged: (val) {
+                      setState(() => _letterSpacing = val);
+                      _broadcastState();
+                    },
+                  );
+
+                  final lineHeightSlider = _buildSlider(
+                    label: 'LINE HEIGHT',
+                    value: _lineHeight,
+                    min: 0.8,
+                    max: 2.5,
+                    displayValue: _lineHeight.toStringAsFixed(1),
+                    onChanged: (val) {
+                      setState(() => _lineHeight = val);
+                      _broadcastState();
+                    },
+                  );
 
                   return isWide
-                      ? Row(children: sliders)
+                      ? Row(
+                          children: [
+                            Expanded(child: sizeSlider),
+                            const SizedBox(width: 24),
+                            Expanded(child: spacingSlider),
+                            const SizedBox(width: 24),
+                            Expanded(child: lineHeightSlider),
+                          ],
+                        )
                       : Column(
-                          children: sliders
-                              .map((s) => Padding(
-                                    padding:
-                                        const EdgeInsets.only(bottom: 16.0),
-                                    child: Row(children: [s]),
-                                  ))
-                              .toList());
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16.0),
+                              child: sizeSlider,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16.0),
+                              child: spacingSlider,
+                            ),
+                            lineHeightSlider,
+                          ],
+                        );
                 },
               ),
             ],
@@ -256,13 +257,15 @@ class _CustomFontsSectionState extends State<CustomFontsSection> {
               const Icon(Icons.font_download_outlined,
                   color: Colors.cyan, size: 22),
               const SizedBox(width: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.cyan,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  letterSpacing: 0.5,
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.cyan,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ],
@@ -359,30 +362,33 @@ class _CustomFontsSectionState extends State<CustomFontsSection> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      familyLabel.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        letterSpacing: 0.5,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        familyLabel.toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          letterSpacing: 0.5,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      typeLabel,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: accentColor,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
+                      const SizedBox(height: 2),
+                      Text(
+                        typeLabel,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: accentColor,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 12),
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(

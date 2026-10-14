@@ -147,6 +147,8 @@ class _HomePageState extends State<HomePage>
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 800;
     final isEnabled = isWebParagraphEnabled();
+    final supportsTextClusters = browserSupportsTextClusters();
+    final isWpRequested = isWebParagraphRequested();
     final isEmbedded = isEmbeddedInSideBySide();
 
     return Scaffold(
@@ -186,36 +188,80 @@ class _HomePageState extends State<HomePage>
                       backgroundColor:
                           const Color(0xFF07080B).withValues(alpha: 0.7),
                       actions: [
+                        if (isMobile && !isEmbedded) ...[
+                          Center(
+                            child: _StatusBadge(
+                              isEnabled: isEnabled,
+                              supportsTextClusters: supportsTextClusters,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Center(
+                            child: OutlinedButton(
+                              onPressed: () =>
+                                  _toggleMode(isEnabled ? 'ck' : 'wp'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 6,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ),
+                              child: Text(
+                                isEnabled ? 'USE CK' : 'USE WP',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
                         if (!isEmbedded)
                           Padding(
-                            padding:
-                                const EdgeInsets.only(right: 20.0, top: 8.0),
+                            padding: EdgeInsets.only(
+                              right: isMobile ? 12.0 : 20.0,
+                              top: isMobile ? 0.0 : 8.0,
+                            ),
                             child: Center(
                               child: OutlinedButton.icon(
                                 onPressed: () => _toggleMode('sbs'),
                                 icon: const Icon(
                                   Icons.vertical_split_outlined,
-                                  size: 15,
+                                  size: 14,
                                   color: Colors.cyan,
                                 ),
-                                label: const Text(
-                                  'SIDE-BY-SIDE',
-                                  style: TextStyle(
+                                label: Text(
+                                  isMobile ? 'COMPARE' : 'SIDE-BY-SIDE',
+                                  style: const TextStyle(
                                     color: Colors.cyan,
-                                    fontSize: 10,
+                                    fontSize: 9,
                                     fontWeight: FontWeight.bold,
-                                    letterSpacing: 1,
+                                    letterSpacing: 0.8,
                                   ),
                                 ),
                                 style: OutlinedButton.styleFrom(
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                   side: BorderSide(
                                     color: Colors.cyan.withValues(alpha: 0.35),
                                   ),
                                   backgroundColor:
                                       Colors.cyan.withValues(alpha: 0.08),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: isMobile ? 8 : 12,
+                                    vertical: isMobile ? 6 : 8,
                                   ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(6),
@@ -275,7 +321,11 @@ class _HomePageState extends State<HomePage>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Engine Context Banner
-                            _buildContextBanner(isEnabled),
+                            _buildContextBanner(
+                              isEnabled: isEnabled,
+                              supportsTextClusters: supportsTextClusters,
+                              isWpRequested: isWpRequested,
+                            ),
                             const SizedBox(height: 16),
                             _sections[_selectedIndex].$2,
                             const SizedBox(height: 60), // bottom spacing
@@ -293,29 +343,62 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _buildContextBanner(bool isEnabled) {
+  Widget _buildContextBanner({
+    required bool isEnabled,
+    required bool supportsTextClusters,
+    required bool isWpRequested,
+  }) {
+    final isUnsupportedFallback =
+        !isEnabled && !supportsTextClusters && isWpRequested;
+
+    final Color bgColor;
+    final Color borderColor;
+    final Color accentColor;
+    final IconData icon;
+    final String title;
+    final String description;
+
+    if (isEnabled) {
+      bgColor = const Color(0xFF101C1A).withValues(alpha: 0.8);
+      borderColor = Colors.green.withValues(alpha: 0.2);
+      accentColor = Colors.greenAccent;
+      icon = Icons.offline_bolt_rounded;
+      title = 'ACTIVE: CHROMIUM TEXT CLUSTERS ENGINE (WEBPARAGRAPH)';
+      description =
+          'Flutter is bypassing HarfBuzz/FreeType WASM layers and delegating text shaping and rasterization directly to the browser\'s native C++ engine.';
+    } else if (isUnsupportedFallback) {
+      bgColor = const Color(0xFF1F1012).withValues(alpha: 0.85);
+      borderColor = Colors.redAccent.withValues(alpha: 0.35);
+      accentColor = Colors.redAccent;
+      icon = Icons.error_outline_rounded;
+      title =
+          'TEXT CLUSTERS API NOT DETECTED — FALLING BACK TO NORMAL CANVASKIT';
+      description =
+          'WebParagraph requires Chromium\'s experimental Canvas Text Clusters API. Enable chrome://flags/#enable-experimental-web-platform-features (or launch Chrome with --enable-experimental-web-platform-features) and reload.';
+    } else {
+      bgColor = const Color(0xFF1C1410).withValues(alpha: 0.8);
+      borderColor = Colors.amber.withValues(alpha: 0.2);
+      accentColor = Colors.amberAccent;
+      icon = Icons.warning_amber_rounded;
+      title = 'ACTIVE: NORMAL CANVASKIT SHAPING ENGINE (SKPARAGRAPH)';
+      description =
+          'Flutter is shaping and rasterizing text inside WebAssembly (HarfBuzz + FreeType) using font files downloaded over the network.';
+    }
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       margin: const EdgeInsets.only(bottom: 24),
       decoration: BoxDecoration(
-        color: isEnabled
-            ? const Color(0xFF101C1A).withValues(alpha: 0.8)
-            : const Color(0xFF1C1410).withValues(alpha: 0.8),
+        color: bgColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isEnabled
-              ? Colors.green.withValues(alpha: 0.2)
-              : Colors.amber.withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: borderColor),
       ),
       child: Row(
         children: [
           Icon(
-            isEnabled
-                ? Icons.offline_bolt_rounded
-                : Icons.warning_amber_rounded,
-            color: isEnabled ? Colors.greenAccent : Colors.amberAccent,
+            icon,
+            color: accentColor,
             size: 24,
           ),
           const SizedBox(width: 16),
@@ -324,11 +407,9 @@ class _HomePageState extends State<HomePage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isEnabled
-                      ? 'ACTIVE: CHROMIUM TEXT CLUSTERS ENGINE'
-                      : 'ACTIVE: NORMAL CANVASKIT SHAPING ENGINE',
+                  title,
                   style: TextStyle(
-                    color: isEnabled ? Colors.greenAccent : Colors.amberAccent,
+                    color: accentColor,
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.5,
@@ -336,9 +417,7 @@ class _HomePageState extends State<HomePage>
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isEnabled
-                      ? 'Flutter is bypassing HarfBuzz/FreeType WASM layers and delegating text layouts directly to the browser\'s native C++ engine.'
-                      : 'Flutter is compiling and shaping text inside WebAssembly using custom font files downloaded over the network.',
+                  description,
                   style: const TextStyle(
                       color: Colors.white70, fontSize: 11, height: 1.3),
                 ),
@@ -485,22 +564,14 @@ class _HomePageState extends State<HomePage>
                     const SizedBox(height: 16),
 
                     // Navigation Links
-                    for (int index = 0; index < _sections.length; index++) ...[
-                      Builder(
-                        builder: (context) {
-                          final info = _sections[index].$1;
-                          final isSelected = _selectedIndex == index;
-
-                          return _SidebarTile(
-                            title: info.title,
-                            subtitle: info.subtitle,
-                            icon: info.icon,
-                            isSelected: isSelected,
-                            onTap: () => _selectSection(index),
-                          );
-                        },
+                    for (int index = 0; index < _sections.length; index++)
+                      _SidebarTile(
+                        title: _sections[index].$1.title,
+                        subtitle: _sections[index].$1.subtitle,
+                        icon: _sections[index].$1.icon,
+                        isSelected: _selectedIndex == index,
+                        onTap: () => _selectSection(index),
                       ),
-                    ],
                   ],
                 ),
               ),

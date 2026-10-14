@@ -14,6 +14,7 @@ class _EmojiSectionState extends State<EmojiSection>
     with TickerProviderStateMixin {
   late Ticker _ticker;
   final List<_EmojiParticle> _particles = [];
+  final Map<String, TextPainter> _emojiPainters = {};
   final GlobalKey _stackKey = GlobalKey();
 
   // Active ZWJ Sequence for the Synthesis Lab
@@ -33,7 +34,7 @@ class _EmojiSectionState extends State<EmojiSection>
         ('👦', 'Boy', 'U+1F466'),
       ],
       description:
-          'Combines four separate people into a single family glyph. WebParagraph renders this as a single, perfectly scaled vector cluster.',
+          'Combines four separate people into a single family glyph. WebParagraph renders this as a single, natively shaped glyph cluster.',
     ),
     _ZwjSequence(
       name: 'Couple in Love',
@@ -68,7 +69,7 @@ class _EmojiSectionState extends State<EmojiSection>
         ('🌈', 'Rainbow', 'U+1F308'),
       ],
       description:
-          'Overlays a white waving flag with a rainbow to create the Pride flag, rendered with anti-aliased native curves.',
+          'Overlays a white waving flag with a rainbow to create the Pride flag, rendered with crisp native platform glyphs.',
     ),
     _ZwjSequence(
       name: 'Woman Runner',
@@ -96,6 +97,10 @@ class _EmojiSectionState extends State<EmojiSection>
   void dispose() {
     SideBySideSync.instance.removeListener(_onSyncMessage);
     _ticker.dispose();
+    for (final painter in _emojiPainters.values) {
+      painter.dispose();
+    }
+    _emojiPainters.clear();
     super.dispose();
   }
 
@@ -154,6 +159,17 @@ class _EmojiSectionState extends State<EmojiSection>
   }
 
   void _spawnParticlesLocal(String emoji, Offset localPos) {
+    _emojiPainters.putIfAbsent(emoji, () {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: emoji,
+          style: const TextStyle(fontSize: 24, color: Colors.white),
+        ),
+        textDirection: TextDirection.ltr,
+      );
+      painter.layout();
+      return painter;
+    });
     final random = math.Random();
     setState(() {
       for (int i = 0; i < 12; i++) {
@@ -185,7 +201,7 @@ class _EmojiSectionState extends State<EmojiSection>
             // Info Header
             _buildInfoCard(
               'Platform-Native Emojis',
-              'WebParagraph delegates emoji rendering to the host operating system. This guarantees that all emojis—including complex ZWJ sequences—are rendered at crisp vector resolutions using the platform\'s native style (Apple Color Emoji, Segoe UI Emoji, or Noto Color Emoji) with zero asset overhead.',
+              'WebParagraph delegates emoji rendering to the host operating system. This guarantees that all emojis—including complex ZWJ sequences—are rendered at crisp native high-DPI resolutions using the platform\'s native emoji font (Apple Color Emoji, Segoe UI Emoji, or Noto Color Emoji) with zero asset overhead.',
             ),
             const SizedBox(height: 32),
 
@@ -242,7 +258,10 @@ class _EmojiSectionState extends State<EmojiSection>
         Positioned.fill(
           child: IgnorePointer(
             child: CustomPaint(
-              painter: _ParticlePainter(particles: _particles),
+              painter: _ParticlePainter(
+                particles: _particles,
+                painters: _emojiPainters,
+              ),
             ),
           ),
         ),
@@ -266,13 +285,15 @@ class _EmojiSectionState extends State<EmojiSection>
               const Icon(Icons.emoji_emotions_outlined,
                   color: Colors.cyan, size: 22),
               const SizedBox(width: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.cyan,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  letterSpacing: 0.5,
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.cyan,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ],
@@ -301,20 +322,26 @@ class _EmojiSectionState extends State<EmojiSection>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
               const Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.science_outlined, color: Colors.cyan, size: 20),
                   SizedBox(width: 10),
-                  Text(
-                    'EMOJI SYNTHESIS LAB',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.cyan,
-                      letterSpacing: 1.5,
+                  Flexible(
+                    child: Text(
+                      'EMOJI SYNTHESIS LAB',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.cyan,
+                        letterSpacing: 1.5,
+                      ),
                     ),
                   ),
                 ],
@@ -352,130 +379,130 @@ class _EmojiSectionState extends State<EmojiSection>
           LayoutBuilder(
             builder: (context, constraints) {
               final isWide = constraints.maxWidth > 700;
-              final contents = [
-                // Input components
-                Expanded(
-                  flex: isWide ? 3 : 0,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: activeSeq.components.map((c) {
-                      final isZwj = c.$1 == '🔗';
-                      return Tooltip(
-                        message: '${c.$2} (${c.$3})',
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isZwj
-                                ? Colors.cyan.withValues(alpha: 0.1)
-                                : const Color(0xFF0A0B0E),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: isZwj
-                                  ? Colors.cyan.withValues(alpha: 0.3)
-                                  : Colors.white.withValues(alpha: 0.05),
+              final componentsWrap = Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: activeSeq.components.map((c) {
+                  final isZwj = c.$1 == '🔗';
+                  return Tooltip(
+                    message: '${c.$2} (${c.$3})',
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isZwj
+                            ? Colors.cyan.withValues(alpha: 0.1)
+                            : const Color(0xFF0A0B0E),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isZwj
+                              ? Colors.cyan.withValues(alpha: 0.3)
+                              : Colors.white.withValues(alpha: 0.05),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            c.$1,
+                            style: TextStyle(fontSize: isZwj ? 14 : 28),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            c.$2,
+                            style: TextStyle(
+                              fontSize: 8,
+                              color: isZwj ? Colors.cyan : Colors.white38,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                c.$1,
-                                style: TextStyle(fontSize: isZwj ? 14 : 28),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                c.$2,
-                                style: TextStyle(
-                                  fontSize: 8,
-                                  color: isZwj ? Colors.cyan : Colors.white38,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-
-                // Arrow
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: 16.0, vertical: isWide ? 0.0 : 16.0),
-                  child: Icon(
-                    isWide ? Icons.arrow_forward : Icons.arrow_downward,
-                    color: Colors.cyan,
-                    size: 32,
-                  ),
-                ),
-
-                // Combined Output
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0A0B0E),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: Colors.cyan.withValues(alpha: 0.4), width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.cyan.withValues(alpha: 0.05),
-                        blurRadius: 15,
-                        spreadRadius: 1,
+                        ],
                       ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: GestureDetector(
-                          onTapDown: (details) {
-                            final renderBox = _stackKey.currentContext
-                                ?.findRenderObject() as RenderBox?;
-                            if (renderBox != null) {
-                              final localPos = renderBox
-                                  .globalToLocal(details.globalPosition);
-                              _spawnParticles(activeSeq.combined, localPos);
-                            }
-                          },
-                          child: Tooltip(
-                            message: 'Click to pop!',
-                            child: Text(
-                              activeSeq.combined,
-                              style: const TextStyle(fontSize: 64),
-                            ),
+                    ),
+                  );
+                }).toList(),
+              );
+
+              final arrowWidget = Padding(
+                padding: EdgeInsets.symmetric(
+                    horizontal: 16.0, vertical: isWide ? 0.0 : 16.0),
+                child: Icon(
+                  isWide ? Icons.arrow_forward : Icons.arrow_downward,
+                  color: Colors.cyan,
+                  size: 32,
+                ),
+              );
+
+              final combinedBox = Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A0B0E),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                      color: Colors.cyan.withValues(alpha: 0.4), width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.cyan.withValues(alpha: 0.05),
+                      blurRadius: 15,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTapDown: (details) {
+                          final renderBox = _stackKey.currentContext
+                              ?.findRenderObject() as RenderBox?;
+                          if (renderBox != null) {
+                            final localPos = renderBox
+                                .globalToLocal(details.globalPosition);
+                            _spawnParticles(activeSeq.combined, localPos);
+                          }
+                        },
+                        child: Tooltip(
+                          message: 'Click to pop!',
+                          child: Text(
+                            activeSeq.combined,
+                            style: const TextStyle(fontSize: 64),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'SYNTHESIZED RESULT',
-                        style: TextStyle(
-                          fontSize: 8,
-                          color: Colors.cyan,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1,
-                        ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'SYNTHESIZED RESULT',
+                      style: TextStyle(
+                        fontSize: 8,
+                        color: Colors.cyan,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ];
+              );
 
               return isWide
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: contents,
+                      children: [
+                        Expanded(flex: 3, child: componentsWrap),
+                        arrowWidget,
+                        combinedBox,
+                      ],
                     )
                   : Column(
-                      children: contents,
+                      children: [
+                        componentsWrap,
+                        arrowWidget,
+                        combinedBox,
+                      ],
                     );
             },
           ),
@@ -544,12 +571,9 @@ class _EmojiSectionState extends State<EmojiSection>
               ),
             ],
           ),
-          child: Hero(
-            tag: 'emoji-$emoji',
-            child: Text(
-              emoji,
-              style: const TextStyle(fontSize: 32),
-            ),
+          child: Text(
+            emoji,
+            style: const TextStyle(fontSize: 32),
           ),
         ),
       ),
@@ -596,37 +620,44 @@ class _EmojiParticle {
 
 class _ParticlePainter extends CustomPainter {
   final List<_EmojiParticle> particles;
+  final Map<String, TextPainter> painters;
 
-  _ParticlePainter({required this.particles});
+  _ParticlePainter({
+    required this.particles,
+    required this.painters,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
-
     for (final p in particles) {
+      final textPainter = painters[p.emoji];
+      if (textPainter == null) {
+        continue;
+      }
+      final halfW = textPainter.width / 2;
+      final halfH = textPainter.height / 2;
+      final bounds = Rect.fromLTWH(
+        -halfW - 4,
+        -halfH - 4,
+        textPainter.width + 8,
+        textPainter.height + 8,
+      );
+
       canvas.save();
       canvas.translate(p.x, p.y);
       canvas.rotate(p.rotation);
       canvas.scale(p.scale);
-
-      final textSpan = TextSpan(
-        text: p.emoji,
-        style: TextStyle(
-          fontSize: 24,
-          color: Colors.white.withValues(alpha: p.life),
-        ),
+      canvas.saveLayer(
+        bounds,
+        Paint()..color = Colors.white.withValues(alpha: p.life.clamp(0.0, 1.0)),
       );
-
-      textPainter.text = textSpan;
-      textPainter.layout();
-      // Draw centered
-      textPainter.paint(
-          canvas, Offset(-textPainter.width / 2, -textPainter.height / 2));
-
+      textPainter.paint(canvas, Offset(-halfW, -halfH));
+      canvas.restore();
       canvas.restore();
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ParticlePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _ParticlePainter oldDelegate) =>
+      particles.isNotEmpty;
 }
