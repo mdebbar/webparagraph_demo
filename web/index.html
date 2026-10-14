@@ -271,18 +271,14 @@
     {{flutter_build_config}}
 
     const searchParams = new URLSearchParams(window.location.search);
-    const isSideBySide = searchParams.has('sbs') || searchParams.has('compare');
+    const isSinglePane = searchParams.has('ck') || searchParams.has('wp');
+    const isSideBySide =
+      searchParams.has('sbs') || searchParams.has('compare') || !isSinglePane;
 
     if (isSideBySide) {
       initSideBySideView(searchParams);
     } else {
-      let preferWebParagraph = true; // Default
-
-      if (searchParams.has('ck')) {
-        preferWebParagraph = false;
-      } else if (searchParams.has('wp')) {
-        preferWebParagraph = true;
-      }
+      const preferWebParagraph = !searchParams.has('ck');
 
       _flutter.loader.load({
         config: {

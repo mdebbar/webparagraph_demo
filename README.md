@@ -28,7 +28,7 @@ Interactive showcase comparing Flutter Web's experimental **WebParagraph** text 
 flutter run -d chrome
 
 # Toggle engines at runtime via URL query parameters:
-#   ?wp       -> WebParagraph mode (default)
+#   ?sbs      -> Side-by-side synchronized iframe comparison (default, also /compare.html)
+#   ?wp       -> WebParagraph mode
 #   ?ck       -> Normal CanvasKit (SkParagraph) mode
-#   ?sbs      -> Side-by-side synchronized iframe comparison (also /compare.html)
 ```
