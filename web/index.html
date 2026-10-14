@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WebParagraph vs Normal CanvasKit interactive side-by-side Flutter Web demo.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -18,6 +19,251 @@
 
   <title>WebParagraph Demo</title>
   <link rel="manifest" href="manifest.json">
+  <style id="sbs-styles">
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #07080B;
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .sbs-root {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      background-color: #07080B;
+      user-select: none;
+    }
+
+    .sbs-topbar {
+      height: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      padding: 0;
+      background-color: #0D0F14;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-sizing: border-box;
+      z-index: 10;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: thin;
+    }
+
+    .sbs-top-left {
+      flex: 0 0 calc(var(--split-pct, 50%) - 14px);
+      min-width: max-content;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-left: 16px;
+      box-sizing: border-box;
+    }
+
+    .sbs-top-right {
+      flex: 1 0 max-content;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-right: 16px;
+      box-sizing: border-box;
+    }
+
+    .sbs-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .sbs-brand-title {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .sbs-brand-title span {
+      color: #00BCD4;
+    }
+
+    .sbs-pill-slot {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .sbs-vs-badge {
+      width: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.35);
+      letter-spacing: 1px;
+    }
+
+    .sbs-pane-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sbs-pane-tag.ck {
+      background: rgba(255, 193, 7, 0.1);
+      border: 1px solid rgba(255, 193, 7, 0.3);
+      color: #FFD740;
+    }
+
+    .sbs-pane-tag.ck:hover {
+      background: rgba(255, 193, 7, 0.18);
+      border-color: rgba(255, 193, 7, 0.55);
+    }
+
+    .sbs-pane-tag.wp {
+      background: rgba(105, 240, 174, 0.1);
+      border: 1px solid rgba(105, 240, 174, 0.3);
+      color: #69F0AE;
+    }
+
+    .sbs-pane-tag.wp:hover {
+      background: rgba(105, 240, 174, 0.18);
+      border-color: rgba(105, 240, 174, 0.55);
+    }
+
+    .sbs-pane-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .sbs-pane-tag.ck .sbs-pane-dot {
+      background-color: #FFD740;
+      box-shadow: 0 0 6px #FFD740;
+    }
+
+    .sbs-pane-tag.wp .sbs-pane-dot {
+      background-color: #69F0AE;
+      box-shadow: 0 0 6px #69F0AE;
+    }
+
+    .sbs-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .sbs-btn {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.75);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sbs-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+    }
+
+    .sbs-btn.active {
+      background: rgba(0, 188, 212, 0.14);
+      border-color: rgba(0, 188, 212, 0.45);
+      color: #00E5FF;
+    }
+
+    .sbs-viewport {
+      flex: 1;
+      display: flex;
+      width: 100%;
+      height: calc(100vh - 44px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sbs-pane {
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background-color: #07080B;
+    }
+
+    .sbs-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background-color: #07080B;
+    }
+
+    .sbs-resizer {
+      width: 6px;
+      height: 100%;
+      background-color: #12151E;
+      border-left: 1px solid rgba(255, 255, 255, 0.07);
+      border-right: 1px solid rgba(255, 255, 255, 0.07);
+      cursor: col-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease;
+      z-index: 5;
+    }
+
+    .sbs-resizer:hover,
+    .sbs-resizer.dragging {
+      background-color: rgba(0, 188, 212, 0.35);
+      border-color: rgba(0, 229, 255, 0.5);
+    }
+
+    .sbs-resizer-handle {
+      width: 2px;
+      height: 36px;
+      border-radius: 1px;
+      background-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .sbs-dragging .sbs-iframe {
+      pointer-events: none;
+    }
+
+    .sbs-root.sbs-swapped .sbs-viewport {
+      flex-direction: row-reverse;
+    }
+  </style>
 </head>
 <body>
   <script>
@@ -25,21 +271,259 @@
     {{flutter_build_config}}
 
     const searchParams = new URLSearchParams(window.location.search);
-    let preferWebParagraph = true; // Default
+    const isSideBySide = searchParams.has('sbs') || searchParams.has('compare');
 
-    if (searchParams.has('ck')) {
-      preferWebParagraph = false;
-    } else if (searchParams.has('wp')) {
-      preferWebParagraph = true;
+    if (isSideBySide) {
+      initSideBySideView(searchParams);
+    } else {
+      let preferWebParagraph = true; // Default
+
+      if (searchParams.has('ck')) {
+        preferWebParagraph = false;
+      } else if (searchParams.has('wp')) {
+        preferWebParagraph = true;
+      }
+
+      _flutter.loader.load({
+        config: {
+          preferWebParagraph: preferWebParagraph,
+          // canvasKitVariant: "auto",
+          renderer: "canvaskit"
+        },
+      });
     }
 
-    _flutter.loader.load({
-      config: {
-        preferWebParagraph: preferWebParagraph,
-        // canvasKitVariant: "auto",
-        renderer: "canvaskit"
-      },
-    });
+    function initSideBySideView(params) {
+      document.title = 'WebParagraph vs CanvasKit — Side-by-Side Demo';
+      let currentSection = parseInt(params.get('section') || '0', 10);
+      if (Number.isNaN(currentSection) || currentSection < 0) {
+        currentSection = 0;
+      }
+
+      let syncScrollEnabled = true;
+      let isSwapped = false;
+      let leftRatio = 0.5;
+
+      function buildPaneUrl(mode, section) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('sbs');
+        url.searchParams.delete('compare');
+        url.searchParams.delete('ck');
+        url.searchParams.delete('wp');
+        url.searchParams.set(mode, '');
+        url.searchParams.set('sbs_pane', mode);
+        if (section > 0) {
+          url.searchParams.set('section', String(section));
+        } else {
+          url.searchParams.delete('section');
+        }
+        return url.toString();
+      }
+
+      function buildSingleUrl(mode, section) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('sbs');
+        url.searchParams.delete('compare');
+        url.searchParams.delete('sbs_pane');
+        url.searchParams.delete('ck');
+        url.searchParams.delete('wp');
+        url.searchParams.set(mode, '');
+        if (section > 0) {
+          url.searchParams.set('section', String(section));
+        } else {
+          url.searchParams.delete('section');
+        }
+        return url.toString();
+      }
+
+      const root = document.createElement('div');
+      root.className = 'sbs-root';
+      root.innerHTML = `
+        <header class="sbs-topbar">
+          <div class="sbs-top-left">
+            <div class="sbs-brand">
+              <h1 class="sbs-brand-title" style="margin: 0;">WEB<span>PARAGRAPH</span> // SIDE-BY-SIDE</h1>
+            </div>
+            <div class="sbs-pill-slot" id="sbs-left-slot">
+              <a class="sbs-pane-tag ck" id="sbs-left-tag" href="${buildSingleUrl('ck', currentSection)}" title="Open Normal CanvasKit in single-pane view">
+                <span class="sbs-pane-dot"></span>
+                <span>NORMAL CANVASKIT (?ck) ↗</span>
+              </a>
+            </div>
+          </div>
+
+          <span class="sbs-vs-badge">VS</span>
+
+          <div class="sbs-top-right">
+            <div class="sbs-pill-slot" id="sbs-right-slot">
+              <a class="sbs-pane-tag wp" id="sbs-right-tag" href="${buildSingleUrl('wp', currentSection)}" title="Open WebParagraph in single-pane view">
+                <span class="sbs-pane-dot"></span>
+                <span>WEBPARAGRAPH (?wp) ↗</span>
+              </a>
+            </div>
+
+            <div class="sbs-controls">
+              <button type="button" id="sbs-scroll-toggle" class="sbs-btn active" title="Toggle scroll position synchronization between panes">
+                Scroll Sync: ON
+              </button>
+              <button type="button" id="sbs-swap-btn" class="sbs-btn" title="Swap Left and Right panes">
+                ⇄ Swap Sides
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main class="sbs-viewport" id="sbs-viewport">
+          <div class="sbs-pane" id="sbs-pane-left" style="flex: 0 0 calc(50% - 3px);">
+            <iframe
+              id="sbs-frame-ck"
+              class="sbs-iframe"
+              title="Normal CanvasKit Engine"
+              src="${buildPaneUrl('ck', currentSection)}"
+            ></iframe>
+          </div>
+          <div class="sbs-resizer" id="sbs-resizer" title="Drag to resize panes (double-click to reset 50/50)">
+            <div class="sbs-resizer-handle"></div>
+          </div>
+          <div class="sbs-pane" id="sbs-pane-right" style="flex: 1 1 0%;">
+            <iframe
+              id="sbs-frame-wp"
+              class="sbs-iframe"
+              title="WebParagraph Engine"
+              src="${buildPaneUrl('wp', currentSection)}"
+            ></iframe>
+          </div>
+        </main>
+      `;
+
+      document.body.appendChild(root);
+
+      const ckFrame = document.getElementById('sbs-frame-ck');
+      const wpFrame = document.getElementById('sbs-frame-wp');
+      const leftPane = document.getElementById('sbs-pane-left');
+      const rightPane = document.getElementById('sbs-pane-right');
+      const leftSlot = document.getElementById('sbs-left-slot');
+      const rightSlot = document.getElementById('sbs-right-slot');
+      const leftTag = document.getElementById('sbs-left-tag');
+      const rightTag = document.getElementById('sbs-right-tag');
+      const viewport = document.getElementById('sbs-viewport');
+      const resizer = document.getElementById('sbs-resizer');
+      const scrollToggleBtn = document.getElementById('sbs-scroll-toggle');
+      const swapBtn = document.getElementById('sbs-swap-btn');
+
+      // Cache latest state by type so if one iframe finishes loading after the other,
+      // it immediately receives the latest state upon sending 'ready'.
+      const latestStateByType = new Map();
+
+      function applySplitRatio(ratio) {
+        leftRatio = Math.max(0.2, Math.min(0.8, ratio));
+        const pct = (leftRatio * 100).toFixed(2);
+        root.style.setProperty('--split-pct', `${pct}%`);
+        const visualLeftPane = isSwapped ? rightPane : leftPane;
+        const visualRightPane = isSwapped ? leftPane : rightPane;
+        visualLeftPane.style.flex = `0 0 calc(${pct}% - 3px)`;
+        visualRightPane.style.flex = '1 1 0%';
+      }
+
+      scrollToggleBtn.addEventListener('click', () => {
+        syncScrollEnabled = !syncScrollEnabled;
+        scrollToggleBtn.textContent = syncScrollEnabled ? 'Scroll Sync: ON' : 'Scroll Sync: OFF';
+        scrollToggleBtn.classList.toggle('active', syncScrollEnabled);
+      });
+
+      swapBtn.addEventListener('click', () => {
+        isSwapped = !isSwapped;
+        root.classList.toggle('sbs-swapped', isSwapped);
+        swapBtn.classList.toggle('active', isSwapped);
+        leftSlot.appendChild(isSwapped ? rightTag : leftTag);
+        rightSlot.appendChild(isSwapped ? leftTag : rightTag);
+        applySplitRatio(1 - leftRatio);
+      });
+
+      resizer.addEventListener('dblclick', () => {
+        applySplitRatio(0.5);
+      });
+
+      let isDragging = false;
+      resizer.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        isDragging = true;
+        resizer.classList.add('dragging');
+        root.classList.add('sbs-dragging');
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const rect = viewport.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = (e.clientX - rect.left) / rect.width;
+        applySplitRatio(ratio);
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        resizer.classList.remove('dragging');
+        root.classList.remove('sbs-dragging');
+      });
+
+      window.addEventListener('message', (event) => {
+        if (typeof event.data !== 'string') {
+          return;
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(event.data);
+        } catch (_) {
+          return;
+        }
+        if (!parsed || parsed.sbsSync !== true) {
+          return;
+        }
+
+        const fromCk = event.source === ckFrame.contentWindow;
+        const fromWp = event.source === wpFrame.contentWindow;
+        if (!fromCk && !fromWp) {
+          return;
+        }
+        const targetWindow = fromCk ? wpFrame.contentWindow : ckFrame.contentWindow;
+
+        if (parsed.type === 'ready') {
+          for (const [type, cachedRaw] of latestStateByType.entries()) {
+            if (type === 'scroll' && !syncScrollEnabled) {
+              continue;
+            }
+            targetWindow?.postMessage(cachedRaw, '*');
+          }
+          return;
+        }
+
+        if (parsed.type === 'section' && typeof parsed.sectionIndex === 'number') {
+          currentSection = parsed.sectionIndex;
+          // Clear section-specific scroll offset when switching sections
+          latestStateByType.delete('scroll');
+          const updatedUrl = new URL(window.location.href);
+          if (currentSection > 0) {
+            updatedUrl.searchParams.set('section', String(currentSection));
+          } else {
+            updatedUrl.searchParams.delete('section');
+          }
+          window.history.replaceState(null, '', updatedUrl.toString());
+          leftTag.href = buildSingleUrl('ck', currentSection);
+          rightTag.href = buildSingleUrl('wp', currentSection);
+        }
+
+        if (parsed.type !== 'emoji_pop') {
+          latestStateByType.set(parsed.type, event.data);
+        }
+
+        if (parsed.type === 'scroll' && !syncScrollEnabled) {
+          return;
+        }
+
+        targetWindow?.postMessage(event.data, '*');
+      });
+    }
   </script>
 </body>
 </html>

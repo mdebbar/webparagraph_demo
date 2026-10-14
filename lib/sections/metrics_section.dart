@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../side_by_side_sync.dart';
 
 class MetricsSection extends StatefulWidget {
   const MetricsSection({super.key});
@@ -25,12 +26,51 @@ class _MetricsSectionState extends State<MetricsSection> {
   void initState() {
     super.initState();
     _textController = TextEditingController(text: _text);
+    SideBySideSync.instance.addListener(_onSyncMessage);
   }
 
   @override
   void dispose() {
+    SideBySideSync.instance.removeListener(_onSyncMessage);
     _textController.dispose();
     super.dispose();
+  }
+
+  void _broadcastState() {
+    final hover = _hoverOffset;
+    SideBySideSync.instance.sendMetrics(
+      text: _text,
+      fontSize: _fontSize,
+      showXRay: _showXRay,
+      hasHover: hover != null,
+      hoverX: hover != null ? hover.dx : 0.0,
+      hoverY: hover != null ? hover.dy : 0.0,
+      lockedClusterIndex: _lockedClusterIndex ?? -1,
+    );
+  }
+
+  void _onSyncMessage(SyncMessage message) {
+    if (message is! MetricsSyncMessage) {
+      return;
+    }
+    setState(() {
+      _text = message.text;
+      if (_textController.text != message.text) {
+        _textController.value = TextEditingValue(
+          text: message.text,
+          selection: TextSelection.collapsed(offset: message.text.length),
+        );
+      }
+      _fontSize = message.fontSize;
+      _showXRay = message.showXRay;
+      _hoverOffset =
+          message.hasHover ? Offset(message.hoverX, message.hoverY) : null;
+      if (!message.hasHover) {
+        _hoveredClusterIndex = null;
+      }
+      _lockedClusterIndex =
+          message.lockedClusterIndex >= 0 ? message.lockedClusterIndex : null;
+    });
   }
 
   static const List<(String, String)> _presets = [
@@ -43,8 +83,6 @@ class _MetricsSectionState extends State<MetricsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 1000;
-
     // Find the active cluster to display in the HUD
     _ClusterInfo? activeCluster;
     final activeIndex = _lockedClusterIndex ?? _hoveredClusterIndex;
@@ -109,12 +147,14 @@ class _MetricsSectionState extends State<MetricsSection> {
                     setState(() {
                       _hoverOffset = event.localPosition;
                     });
+                    _broadcastState();
                   },
                   onExit: (_) {
                     setState(() {
                       _hoverOffset = null;
                       _hoveredClusterIndex = null;
                     });
+                    _broadcastState();
                   },
                   child: GestureDetector(
                     onTap: () {
@@ -126,6 +166,7 @@ class _MetricsSectionState extends State<MetricsSection> {
                           _lockedClusterIndex = _hoveredClusterIndex;
                         }
                       });
+                      _broadcastState();
                     },
                     child: CustomPaint(
                       size: Size(constraints.maxWidth,
@@ -189,6 +230,7 @@ class _MetricsSectionState extends State<MetricsSection> {
                     _text = val;
                     _lockedClusterIndex = null;
                   });
+                  _broadcastState();
                 },
                 style: const TextStyle(color: Colors.white, fontSize: 16),
                 decoration: InputDecoration(
@@ -255,6 +297,7 @@ class _MetricsSectionState extends State<MetricsSection> {
                               setState(() {
                                 _fontSize = val;
                               });
+                              _broadcastState();
                             },
                           ),
                         ),
@@ -277,7 +320,10 @@ class _MetricsSectionState extends State<MetricsSection> {
                       const SizedBox(height: 4),
                       Switch(
                         value: _showXRay,
-                        onChanged: (val) => setState(() => _showXRay = val),
+                        onChanged: (val) {
+                          setState(() => _showXRay = val);
+                          _broadcastState();
+                        },
                         activeThumbColor: Colors.cyan,
                         activeTrackColor: Colors.cyan.withValues(alpha: 0.3),
                       ),
@@ -310,6 +356,7 @@ class _MetricsSectionState extends State<MetricsSection> {
                         _textController.text = preset.$2;
                         _lockedClusterIndex = null;
                       });
+                      _broadcastState();
                     },
                     borderRadius: BorderRadius.circular(6),
                     child: Container(
@@ -347,28 +394,32 @@ class _MetricsSectionState extends State<MetricsSection> {
 
     final hudPanel = _buildHUDPanel(activeCluster);
 
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          mainContent,
-          const SizedBox(height: 24),
-          hudPanel,
-        ],
-      );
-    } else {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: mainContent),
-          const SizedBox(width: 32),
-          SizedBox(
-            width: 340,
-            child: hudPanel,
-          ),
-        ],
-      );
-    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 820;
+        if (isCompact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              mainContent,
+              const SizedBox(height: 24),
+              hudPanel,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: mainContent),
+            const SizedBox(width: 32),
+            SizedBox(
+              width: 340,
+              child: hudPanel,
+            ),
+          ],
+        );
+      },
+    );
   }
 
   double _calculateHeight(double maxWidth) {
@@ -619,6 +670,7 @@ class _MetricsSectionState extends State<MetricsSection> {
                     setState(() {
                       _lockedClusterIndex = null;
                     });
+                    _broadcastState();
                   },
                   icon: const Icon(Icons.lock_open, size: 14),
                   label: const Text('UNLOCK INSPECTOR'),

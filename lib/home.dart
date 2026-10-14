@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:web/web.dart' hide Text;
 import 'sections/polyglot_section.dart';
 import 'sections/emoji_section.dart';
 import 'sections/metrics_section.dart';
 import 'sections/custom_fonts_section.dart';
 import 'sections/benefits_section.dart';
+import 'side_by_side_sync.dart';
 import 'web_paragraph_detection.dart';
 
 class HomePage extends StatefulWidget {
@@ -20,6 +20,8 @@ class _HomePageState extends State<HomePage>
     with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
   late AnimationController _bgAnimationController;
+  late final ScrollController _scrollController;
+  bool _isApplyingRemoteScroll = false;
 
   final List<(_SectionInfo, Widget)> _sections = [
     (
@@ -67,6 +69,9 @@ class _HomePageState extends State<HomePage>
   @override
   void initState() {
     super.initState();
+    _selectedIndex = initialSectionFromUrl(_sections.length);
+    _scrollController = ScrollController()..addListener(_onLocalScroll);
+    SideBySideSync.instance.addListener(_onSyncMessage);
     // Continuous animation for the mesh background
     _bgAnimationController = AnimationController(
       duration: const Duration(seconds: 15),
@@ -76,14 +81,73 @@ class _HomePageState extends State<HomePage>
 
   @override
   void dispose() {
+    SideBySideSync.instance.removeListener(_onSyncMessage);
+    _scrollController.removeListener(_onLocalScroll);
+    _scrollController.dispose();
     _bgAnimationController.dispose();
     super.dispose();
+  }
+
+  void _onLocalScroll() {
+    if (_isApplyingRemoteScroll || !_scrollController.hasClients) {
+      return;
+    }
+    SideBySideSync.instance.sendScroll(_scrollController.offset);
+  }
+
+  void _onSyncMessage(SyncMessage message) {
+    if (message is SectionSyncMessage) {
+      final targetIndex = message.sectionIndex;
+      if (targetIndex >= 0 &&
+          targetIndex < _sections.length &&
+          targetIndex != _selectedIndex) {
+        setState(() {
+          _selectedIndex = targetIndex;
+        });
+        if (_scrollController.hasClients) {
+          _isApplyingRemoteScroll = true;
+          _scrollController.jumpTo(0);
+          _isApplyingRemoteScroll = false;
+        }
+      }
+    } else if (message is ScrollSyncMessage) {
+      if (!_scrollController.hasClients) {
+        return;
+      }
+      final position = _scrollController.position;
+      final clamped = message.offset.clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if ((position.pixels - clamped).abs() < 0.5) {
+        return;
+      }
+      _isApplyingRemoteScroll = true;
+      _scrollController.jumpTo(clamped);
+      _isApplyingRemoteScroll = false;
+    }
+  }
+
+  void _selectSection(int index) {
+    if (_selectedIndex == index) {
+      return;
+    }
+    setState(() {
+      _selectedIndex = index;
+    });
+    if (_scrollController.hasClients) {
+      _isApplyingRemoteScroll = true;
+      _scrollController.jumpTo(0);
+      _isApplyingRemoteScroll = false;
+    }
+    SideBySideSync.instance.sendSection(index);
   }
 
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 800;
     final isEnabled = isWebParagraphEnabled();
+    final isEmbedded = isEmbeddedInSideBySide();
 
     return Scaffold(
       backgroundColor: const Color(0xFF07080B),
@@ -109,6 +173,7 @@ class _HomePageState extends State<HomePage>
               if (!isMobile) _buildSidebar(context),
               Expanded(
                 child: CustomScrollView(
+                  controller: _scrollController,
                   physics: const BouncingScrollPhysics(),
                   slivers: [
                     // Styled SliverAppBar
@@ -120,6 +185,46 @@ class _HomePageState extends State<HomePage>
                       expandedHeight: isMobile ? 140.0 : 110.0,
                       backgroundColor:
                           const Color(0xFF07080B).withValues(alpha: 0.7),
+                      actions: [
+                        if (!isEmbedded)
+                          Padding(
+                            padding:
+                                const EdgeInsets.only(right: 20.0, top: 8.0),
+                            child: Center(
+                              child: OutlinedButton.icon(
+                                onPressed: () => _toggleMode('sbs'),
+                                icon: const Icon(
+                                  Icons.vertical_split_outlined,
+                                  size: 15,
+                                  color: Colors.cyan,
+                                ),
+                                label: const Text(
+                                  'SIDE-BY-SIDE',
+                                  style: TextStyle(
+                                    color: Colors.cyan,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(
+                                    color: Colors.cyan.withValues(alpha: 0.35),
+                                  ),
+                                  backgroundColor:
+                                      Colors.cyan.withValues(alpha: 0.08),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                       flexibleSpace: FlexibleSpaceBar(
                         stretchModes: const [StretchMode.zoomBackground],
                         background: Container(
@@ -133,12 +238,12 @@ class _HomePageState extends State<HomePage>
                           ),
                         ),
                         titlePadding: EdgeInsets.only(
-                          left: 32.0,
+                          left: isEmbedded ? 20.0 : 32.0,
                           bottom: isMobile ? 68.0 : 16.0,
                         ),
-                        title: Text(
-                          _sections[_selectedIndex].$1.title.toUpperCase(),
-                          style: const TextStyle(
+                        title: const Text(
+                          'TEXT COMPARISON DEMO',
+                          style: TextStyle(
                             letterSpacing: 2.5,
                             fontWeight: FontWeight.w900,
                             fontSize: 16,
@@ -163,8 +268,8 @@ class _HomePageState extends State<HomePage>
 
                     // Page Content
                     SliverPadding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 32.0, vertical: 24.0),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: isEmbedded ? 20.0 : 32.0, vertical: 24.0),
                       sliver: SliverToBoxAdapter(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,9 +353,10 @@ class _HomePageState extends State<HomePage>
   Widget _buildSidebar(BuildContext context) {
     final isEnabled = isWebParagraphEnabled();
     final supportsTextClusters = browserSupportsTextClusters();
+    final isEmbedded = isEmbeddedInSideBySide();
 
     return Container(
-      width: 300,
+      width: isEmbedded ? 235 : 300,
       decoration: BoxDecoration(
         color: const Color(0xFF0D0F14).withValues(alpha: 0.85),
         border: Border(
@@ -273,15 +379,19 @@ class _HomePageState extends State<HomePage>
                   children: [
                     // Sidebar Header
                     Padding(
-                      padding: const EdgeInsets.only(
-                          left: 28.0, top: 40.0, right: 28.0, bottom: 24.0),
+                      padding: EdgeInsets.only(
+                        left: isEmbedded ? 18.0 : 28.0,
+                        top: isEmbedded ? 28.0 : 40.0,
+                        right: isEmbedded ? 18.0 : 28.0,
+                        bottom: 24.0,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'WEB\nPARAGRAPH',
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: isEmbedded ? 22 : 28,
                               fontWeight: FontWeight.w900,
                               height: 0.85,
                               letterSpacing: -1,
@@ -289,7 +399,10 @@ class _HomePageState extends State<HomePage>
                             ),
                           ),
                           const SizedBox(height: 12),
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -311,7 +424,6 @@ class _HomePageState extends State<HomePage>
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
                               _StatusBadge(
                                 isEnabled: isEnabled,
                                 supportsTextClusters: supportsTextClusters,
@@ -337,6 +449,7 @@ class _HomePageState extends State<HomePage>
                                 child: _ModeButton(
                                   label: 'Normal CK',
                                   active: !isEnabled,
+                                  allowTapWhenActive: isEmbedded,
                                   onPressed: () => _toggleMode('ck'),
                                 ),
                               ),
@@ -345,10 +458,25 @@ class _HomePageState extends State<HomePage>
                                 child: _ModeButton(
                                   label: 'WebParagraph',
                                   active: isEnabled,
+                                  allowTapWhenActive: isEmbedded,
                                   onPressed: () => _toggleMode('wp'),
                                 ),
                               ),
                             ],
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: _ModeButton(
+                              label: isEmbedded
+                                  ? 'Exit Side-by-Side'
+                                  : 'Side-by-Side (CK vs WP)',
+                              active: isEmbedded,
+                              allowTapWhenActive: true,
+                              onPressed: () => _toggleMode(
+                                isEmbedded ? (isEnabled ? 'wp' : 'ck') : 'sbs',
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -368,7 +496,7 @@ class _HomePageState extends State<HomePage>
                             subtitle: info.subtitle,
                             icon: info.icon,
                             isSelected: isSelected,
-                            onTap: () => setState(() => _selectedIndex = index),
+                            onTap: () => _selectSection(index),
                           );
                         },
                       ),
@@ -384,18 +512,7 @@ class _HomePageState extends State<HomePage>
   }
 
   void _toggleMode(String mode) {
-    final uri = Uri.parse(window.location.href);
-    final newParams = Map<String, String>.from(uri.queryParameters);
-
-    if (mode == 'ck') {
-      newParams.remove('wp');
-      newParams['ck'] = '';
-    } else {
-      newParams.remove('ck');
-      newParams['wp'] = '';
-    }
-
-    window.location.href = uri.replace(queryParameters: newParams).toString();
+    navigateToEngineMode(mode, _selectedIndex);
   }
 
   Widget _buildMobileTabs() {
@@ -412,7 +529,7 @@ class _HomePageState extends State<HomePage>
               label: Text(info.title),
               selected: isSelected,
               onSelected: (selected) {
-                if (selected) setState(() => _selectedIndex = index);
+                if (selected) _selectSection(index);
               },
               selectedColor: Colors.cyan.withValues(alpha: 0.15),
               backgroundColor: const Color(0xFF14161D),
@@ -572,11 +689,13 @@ class _SidebarTileState extends State<_SidebarTile> {
 class _ModeButton extends StatefulWidget {
   final String label;
   final bool active;
+  final bool allowTapWhenActive;
   final VoidCallback onPressed;
 
   const _ModeButton({
     required this.label,
     required this.active,
+    required this.allowTapWhenActive,
     required this.onPressed,
   });
 
@@ -589,13 +708,13 @@ class _ModeButtonState extends State<_ModeButton> {
 
   @override
   Widget build(BuildContext context) {
+    final canTap = !widget.active || widget.allowTapWhenActive;
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
-      cursor:
-          widget.active ? SystemMouseCursors.basic : SystemMouseCursors.click,
+      cursor: canTap ? SystemMouseCursors.click : SystemMouseCursors.basic,
       child: GestureDetector(
-        onTap: widget.active ? null : widget.onPressed,
+        onTap: canTap ? widget.onPressed : null,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 10),

@@ -45,7 +45,8 @@ class _BenefitsSectionState extends State<BenefitsSection> {
         const SizedBox(height: 16),
         LayoutBuilder(
           builder: (context, constraints) {
-            final double flowWidth = isMobile
+            final isCompact = constraints.maxWidth < 720;
+            final double flowWidth = isCompact
                 ? constraints.maxWidth
                 : (constraints.maxWidth - 24) / 2;
             final flowCharts = [
@@ -84,7 +85,7 @@ class _BenefitsSectionState extends State<BenefitsSection> {
                   ),
                 ],
               ),
-              if (isMobile)
+              if (isCompact)
                 const SizedBox(height: 24)
               else
                 const SizedBox(width: 24),
@@ -125,7 +126,7 @@ class _BenefitsSectionState extends State<BenefitsSection> {
               ),
             ];
 
-            return isMobile
+            return isCompact
                 ? Column(children: flowCharts)
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

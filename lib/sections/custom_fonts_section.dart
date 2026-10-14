@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../side_by_side_sync.dart';
 
 class CustomFontsSection extends StatefulWidget {
   const CustomFontsSection({super.key});
@@ -12,6 +13,50 @@ class _CustomFontsSectionState extends State<CustomFontsSection> {
   double _fontSize = 32.0;
   double _letterSpacing = 0.0;
   double _lineHeight = 1.2;
+
+  late final TextEditingController _textController;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: _customText);
+    SideBySideSync.instance.addListener(_onSyncMessage);
+  }
+
+  @override
+  void dispose() {
+    SideBySideSync.instance.removeListener(_onSyncMessage);
+    _textController.dispose();
+    super.dispose();
+  }
+
+  void _broadcastState() {
+    SideBySideSync.instance.sendCustomFonts(
+      customText: _customText,
+      fontSize: _fontSize,
+      letterSpacing: _letterSpacing,
+      lineHeight: _lineHeight,
+    );
+  }
+
+  void _onSyncMessage(SyncMessage message) {
+    if (message is! CustomFontsSyncMessage) {
+      return;
+    }
+    setState(() {
+      _customText = message.customText;
+      if (_textController.text != message.customText) {
+        _textController.value = TextEditingValue(
+          text: message.customText,
+          selection:
+              TextSelection.collapsed(offset: message.customText.length),
+        );
+      }
+      _fontSize = message.fontSize;
+      _letterSpacing = message.letterSpacing;
+      _lineHeight = message.lineHeight;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,13 +110,12 @@ class _CustomFontsSectionState extends State<CustomFontsSection> {
               ),
               const SizedBox(height: 8),
               TextField(
-                controller: TextEditingController(text: _customText)
-                  ..selection = TextSelection.fromPosition(
-                      TextPosition(offset: _customText.length)),
+                controller: _textController,
                 onChanged: (val) {
                   setState(() {
                     _customText = val;
                   });
+                  _broadcastState();
                 },
                 style: const TextStyle(color: Colors.white, fontSize: 16),
                 decoration: InputDecoration(
@@ -108,7 +152,10 @@ class _CustomFontsSectionState extends State<CustomFontsSection> {
                         min: 16.0,
                         max: 64.0,
                         displayValue: '${_fontSize.toInt()}px',
-                        onChanged: (val) => setState(() => _fontSize = val),
+                        onChanged: (val) {
+                          setState(() => _fontSize = val);
+                          _broadcastState();
+                        },
                       ),
                     ),
                     if (isWide) const SizedBox(width: 24),
@@ -121,8 +168,10 @@ class _CustomFontsSectionState extends State<CustomFontsSection> {
                         min: -2.0,
                         max: 8.0,
                         displayValue: '${_letterSpacing.toStringAsFixed(1)}px',
-                        onChanged: (val) =>
-                            setState(() => _letterSpacing = val),
+                        onChanged: (val) {
+                          setState(() => _letterSpacing = val);
+                          _broadcastState();
+                        },
                       ),
                     ),
                     if (isWide) const SizedBox(width: 24),
@@ -135,7 +184,10 @@ class _CustomFontsSectionState extends State<CustomFontsSection> {
                         min: 0.8,
                         max: 2.5,
                         displayValue: _lineHeight.toStringAsFixed(1),
-                        onChanged: (val) => setState(() => _lineHeight = val),
+                        onChanged: (val) {
+                          setState(() => _lineHeight = val);
+                          _broadcastState();
+                        },
                       ),
                     ),
                   ];

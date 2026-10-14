@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import '../side_by_side_sync.dart';
 
 class EmojiSection extends StatefulWidget {
   const EmojiSection({super.key});
@@ -88,12 +89,36 @@ class _EmojiSectionState extends State<EmojiSection>
     // Start ticker for particle physics
     _ticker = createTicker(_updateParticles);
     _ticker.start();
+    SideBySideSync.instance.addListener(_onSyncMessage);
   }
 
   @override
   void dispose() {
+    SideBySideSync.instance.removeListener(_onSyncMessage);
     _ticker.dispose();
     super.dispose();
+  }
+
+  void _onSyncMessage(SyncMessage message) {
+    if (message is EmojiSyncMessage) {
+      if (message.zwjIndex >= 0 &&
+          message.zwjIndex < _zwjSequences.length &&
+          message.zwjIndex != _activeZwjIndex) {
+        setState(() {
+          _activeZwjIndex = message.zwjIndex;
+        });
+      }
+    } else if (message is EmojiPopSyncMessage) {
+      final renderBox =
+          _stackKey.currentContext?.findRenderObject() as RenderBox?;
+      if (renderBox != null) {
+        final size = renderBox.size;
+        _spawnParticlesLocal(
+          message.emoji,
+          Offset(message.relativeX * size.width, message.relativeY * size.height),
+        );
+      }
+    }
   }
 
   void _updateParticles(Duration elapsed) {
@@ -114,6 +139,21 @@ class _EmojiSectionState extends State<EmojiSection>
   }
 
   void _spawnParticles(String emoji, Offset localPos) {
+    _spawnParticlesLocal(emoji, localPos);
+    final renderBox =
+        _stackKey.currentContext?.findRenderObject() as RenderBox?;
+    if (renderBox != null &&
+        renderBox.size.width > 0 &&
+        renderBox.size.height > 0) {
+      SideBySideSync.instance.sendEmojiPop(
+        emoji: emoji,
+        relativeX: localPos.dx / renderBox.size.width,
+        relativeY: localPos.dy / renderBox.size.height,
+      );
+    }
+  }
+
+  void _spawnParticlesLocal(String emoji, Offset localPos) {
     final random = math.Random();
     setState(() {
       for (int i = 0; i < 12; i++) {
@@ -299,6 +339,7 @@ class _EmojiSectionState extends State<EmojiSection>
                     setState(() {
                       _activeZwjIndex = val;
                     });
+                    SideBySideSync.instance.sendEmojiZwj(val);
                   }
                 },
               ),

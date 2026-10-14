@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WebParagraph vs CanvasKit — Side-by-Side Demo</title>
+  <script>
+    const url = new URL('./', window.location.href);
+    const incoming = new URLSearchParams(window.location.search);
+    url.searchParams.set('sbs', '');
+    for (const [k, v] of incoming.entries()) {
+      if (k !== 'ck' && k !== 'wp' && k !== 'sbs_pane') {
+        url.searchParams.set(k, v);
+      }
+    }
+    window.location.replace(url.toString());
+  </script>
+</head>
+<body style="background:#07080B;color:#fff;"></body>
+</html>

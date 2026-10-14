@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../side_by_side_sync.dart';
 
 class PolyglotSection extends StatefulWidget {
   const PolyglotSection({super.key});
@@ -15,18 +16,87 @@ class _PolyglotSectionState extends State<PolyglotSection> {
   final Map<int, String> _customTexts = {};
 
   late final TextEditingController _textController;
+  late final ScrollController _tabScrollController;
+  bool _isApplyingRemoteTabScroll = false;
 
   @override
   void initState() {
     super.initState();
     _textController = TextEditingController();
+    _tabScrollController = ScrollController()..addListener(_onLocalTabScroll);
     _updateTextController();
+    SideBySideSync.instance.addListener(_onSyncMessage);
   }
 
   @override
   void dispose() {
+    SideBySideSync.instance.removeListener(_onSyncMessage);
+    _tabScrollController.removeListener(_onLocalTabScroll);
+    _tabScrollController.dispose();
     _textController.dispose();
     super.dispose();
+  }
+
+  void _onLocalTabScroll() {
+    if (_isApplyingRemoteTabScroll || !_tabScrollController.hasClients) {
+      return;
+    }
+    _broadcastState();
+  }
+
+  void _broadcastState() {
+    final filtered = _filteredSamples;
+    if (filtered.isEmpty) {
+      return;
+    }
+    final safeIdx =
+        _selectedSampleIndex >= filtered.length ? 0 : _selectedSampleIndex;
+    final activeSample = filtered[safeIdx];
+    final mainIndex = _samples.indexOf(activeSample);
+    final activeText = _customTexts[mainIndex] ?? activeSample.defaultText;
+    final tabOffset =
+        _tabScrollController.hasClients ? _tabScrollController.offset : 0.0;
+
+    SideBySideSync.instance.sendPolyglot(
+      region: _activeRegion,
+      sampleIndex: safeIdx,
+      mainSampleIndex: mainIndex,
+      customText: activeText,
+      tabScrollOffset: tabOffset,
+    );
+  }
+
+  void _onSyncMessage(SyncMessage message) {
+    if (message is! PolyglotSyncMessage) {
+      return;
+    }
+    setState(() {
+      _activeRegion = message.region;
+      _selectedSampleIndex = message.sampleIndex;
+      if (message.mainSampleIndex >= 0 &&
+          message.mainSampleIndex < _samples.length) {
+        _customTexts[message.mainSampleIndex] = message.customText;
+      }
+      if (_textController.text != message.customText) {
+        _textController.value = TextEditingValue(
+          text: message.customText,
+          selection:
+              TextSelection.collapsed(offset: message.customText.length),
+        );
+      }
+    });
+    if (_tabScrollController.hasClients) {
+      final pos = _tabScrollController.position;
+      final clamped = message.tabScrollOffset.clamp(
+        pos.minScrollExtent,
+        pos.maxScrollExtent,
+      );
+      if ((pos.pixels - clamped).abs() >= 0.5) {
+        _isApplyingRemoteTabScroll = true;
+        _tabScrollController.jumpTo(clamped);
+        _isApplyingRemoteTabScroll = false;
+      }
+    }
   }
 
   void _updateTextController() {
@@ -213,8 +283,6 @@ class _PolyglotSectionState extends State<PolyglotSection> {
     final mainIndex = _samples.indexOf(activeSample);
     final activeText = _customTexts[mainIndex] ?? activeSample.defaultText;
 
-    final isMobile = MediaQuery.of(context).size.width < 1000;
-
     final mainContent = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -253,6 +321,7 @@ class _PolyglotSectionState extends State<PolyglotSection> {
                         _selectedSampleIndex = 0;
                         _updateTextController();
                       });
+                      _broadcastState();
                     }
                   },
                   selectedColor: Colors.cyan.withValues(alpha: 0.15),
@@ -279,6 +348,7 @@ class _PolyglotSectionState extends State<PolyglotSection> {
         SizedBox(
           height: 58,
           child: ListView.builder(
+            controller: _tabScrollController,
             scrollDirection: Axis.horizontal,
             itemCount: filtered.length,
             itemBuilder: (context, index) {
@@ -292,6 +362,7 @@ class _PolyglotSectionState extends State<PolyglotSection> {
                       _selectedSampleIndex = index;
                       _updateTextController();
                     });
+                    _broadcastState();
                   },
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
@@ -432,6 +503,7 @@ class _PolyglotSectionState extends State<PolyglotSection> {
                   setState(() {
                     _customTexts[mainIndex] = val;
                   });
+                  _broadcastState();
                 },
                 textAlign:
                     activeSample.isRtl ? TextAlign.right : TextAlign.left,
@@ -459,28 +531,32 @@ class _PolyglotSectionState extends State<PolyglotSection> {
 
     final simulatorPanel = _buildSimulatorPanel(activeSample);
 
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          mainContent,
-          const SizedBox(height: 24),
-          simulatorPanel,
-        ],
-      );
-    } else {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: mainContent),
-          const SizedBox(width: 32),
-          SizedBox(
-            width: 340,
-            child: simulatorPanel,
-          ),
-        ],
-      );
-    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 820;
+        if (isCompact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              mainContent,
+              const SizedBox(height: 24),
+              simulatorPanel,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: mainContent),
+            const SizedBox(width: 32),
+            SizedBox(
+              width: 340,
+              child: simulatorPanel,
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildSimulatorPanel(_LanguageSample sample) {
