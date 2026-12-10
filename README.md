@@ -2,6 +2,8 @@
 
 Interactive showcase comparing Flutter Web's experimental **WebParagraph** text layout engine against the standard **CanvasKit (SkParagraph)** pipeline.
 
+**Live demo:** <https://flutter-webparagraph-demo.web.app>
+
 ## Overview
 
 `WebParagraph` delegates text shaping and grapheme cluster measurement to Chrome's experimental Canvas 2D [`TextCluster` API](https://developer.chrome.com/blog/canvas-text-metrics) (`ctx.measureText()` / `getTextClusters()` / `fillTextCluster()`) while performing line-breaking and layout in Dart. This eliminates the need to bundle `SkParagraph`, `HarfBuzz`, and `FreeType` into `canvaskit.wasm` (~31% smaller WASM binary) and unlocks zero-byte native OS font fallback across scripts and emojis.
@@ -31,4 +33,24 @@ flutter run -d chrome
 #   ?sbs      -> Side-by-side synchronized iframe comparison (default, also /compare.html)
 #   ?wp       -> WebParagraph mode
 #   ?ck       -> Normal CanvasKit (SkParagraph) mode
+```
+
+## Deploying
+
+The demo is hosted on Firebase Hosting in project `mdebbar-flutter-web` (configured in `.firebaserc` and `firebase.json`):
+
+- **Production** (`hosting:prod`): <https://flutter-webparagraph-demo.web.app>
+- **Staging** (`hosting:staging`): <https://flutter-webparagraph-demo-staging.web.app>
+
+Prerequisites: [Firebase CLI](https://firebase.google.com/docs/cli) signed in (`firebase login`) with deploy access on `mdebbar-flutter-web`.
+
+```bash
+# Build the release web bundle:
+flutter build web --release
+
+# Deploy to staging:
+firebase deploy --only hosting:staging
+
+# Deploy to production:
+firebase deploy --only hosting:prod
 ```
